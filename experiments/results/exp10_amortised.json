@@ -1,0 +1,1377 @@
+{
+ "protocol": {
+  "reference_bond_A": 0.7,
+  "geometries": 27,
+  "search_seeds": 3,
+  "search_budget_circuits": 132,
+  "target_Ha": 0.0016
+ },
+ "discovered": {
+  "blocks": [
+   "ry-2",
+   "ry-2",
+   "ry-all",
+   "ry-1",
+   "cx-ladder-fwd",
+   "ry-all"
+  ],
+  "cnots": 3,
+  "depth": 6,
+  "n_params": 11,
+  "error_at_reference_Ha": 4.208189352539193e-12
+ },
+ "discovered_cheap_search": {
+  "blocks": [
+   "cx-ladder-rev",
+   "ry-1",
+   "ry-3",
+   "cx-23",
+   "rx-all",
+   "cx-ladder-rev"
+  ],
+  "cnots": 7,
+  "depth": 7,
+  "n_params": 6,
+  "error_at_reference_Ha": 4.440892098500626e-16
+ },
+ "summary": [
+  {
+   "arm": "hea-cold-1",
+   "successes": 0,
+   "geometries": 27,
+   "sweep_energy_evals": 891,
+   "search_energy_evals": 0,
+   "total_energy_evals": 891,
+   "energy_evals_per_geometry": 33.0,
+   "max_error_Ha": 0.7550008447481384
+  },
+  {
+   "arm": "hea-cold-5",
+   "successes": 21,
+   "geometries": 27,
+   "sweep_energy_evals": 88011,
+   "search_energy_evals": 0,
+   "total_energy_evals": 88011,
+   "energy_evals_per_geometry": 3259.6666666666665,
+   "max_error_Ha": 0.03316912076795797
+  },
+  {
+   "arm": "hea-cold-30",
+   "successes": 26,
+   "geometries": 27,
+   "sweep_energy_evals": 605253,
+   "search_energy_evals": 0,
+   "total_energy_evals": 605253,
+   "energy_evals_per_geometry": 22416.777777777777,
+   "max_error_Ha": 0.0030899308423615324
+  },
+  {
+   "arm": "hea-warm",
+   "successes": 27,
+   "geometries": 27,
+   "sweep_energy_evals": 32472,
+   "search_energy_evals": 0,
+   "total_energy_evals": 32472,
+   "energy_evals_per_geometry": 1202.6666666666667,
+   "max_error_Ha": 1.2401557558661125e-10
+  },
+  {
+   "arm": "neurovqe-cold-5",
+   "successes": 16,
+   "geometries": 27,
+   "sweep_energy_evals": 50876,
+   "search_energy_evals": 236559,
+   "total_energy_evals": 287435,
+   "energy_evals_per_geometry": 1884.2962962962963,
+   "max_error_Ha": 0.07398759472311689
+  },
+  {
+   "arm": "neurovqe-warm",
+   "successes": 27,
+   "geometries": 27,
+   "sweep_energy_evals": 20148,
+   "search_energy_evals": 236559,
+   "total_energy_evals": 256707,
+   "energy_evals_per_geometry": 746.2222222222222,
+   "max_error_Ha": 1.026922991087531e-10
+  },
+  {
+   "arm": "neurovqe-warm-cheap-search",
+   "successes": 27,
+   "geometries": 27,
+   "sweep_energy_evals": 7124,
+   "search_energy_evals": 5929,
+   "total_energy_evals": 13053,
+   "energy_evals_per_geometry": 263.85185185185185,
+   "max_error_Ha": 7.1062045137182395e-12
+  }
+ ],
+ "crossovers": [
+  {
+   "workflow": "neurovqe-warm",
+   "baseline_arm": "hea-cold-1",
+   "baseline_successes": 0,
+   "workflow_successes": 27,
+   "geometries": 27,
+   "cost_per_geometry_baseline": 33.0,
+   "cost_per_geometry_transfer": 746.2222222222222,
+   "search_cost": 236559,
+   "crossover_geometries": null
+  },
+  {
+   "workflow": "neurovqe-warm",
+   "baseline_arm": "hea-cold-5",
+   "baseline_successes": 21,
+   "workflow_successes": 27,
+   "geometries": 27,
+   "cost_per_geometry_baseline": 3259.6666666666665,
+   "cost_per_geometry_transfer": 746.2222222222222,
+   "search_cost": 236559,
+   "crossover_geometries": 94.11745723000752
+  },
+  {
+   "workflow": "neurovqe-warm",
+   "baseline_arm": "hea-cold-30",
+   "baseline_successes": 26,
+   "workflow_successes": 27,
+   "geometries": 27,
+   "cost_per_geometry_baseline": 22416.777777777777,
+   "cost_per_geometry_transfer": 746.2222222222222,
+   "search_cost": 236559,
+   "crossover_geometries": 10.916148383623453
+  },
+  {
+   "workflow": "neurovqe-warm",
+   "baseline_arm": "hea-warm",
+   "baseline_successes": 27,
+   "workflow_successes": 27,
+   "geometries": 27,
+   "cost_per_geometry_baseline": 1202.6666666666667,
+   "cost_per_geometry_transfer": 746.2222222222222,
+   "search_cost": 236559,
+   "crossover_geometries": 518.2646056475169
+  },
+  {
+   "workflow": "neurovqe-warm-cheap-search",
+   "baseline_arm": "hea-cold-1",
+   "baseline_successes": 0,
+   "workflow_successes": 27,
+   "geometries": 27,
+   "cost_per_geometry_baseline": 33.0,
+   "cost_per_geometry_transfer": 263.85185185185185,
+   "search_cost": 5929,
+   "crossover_geometries": null
+  },
+  {
+   "workflow": "neurovqe-warm-cheap-search",
+   "baseline_arm": "hea-cold-5",
+   "baseline_successes": 21,
+   "workflow_successes": 27,
+   "geometries": 27,
+   "cost_per_geometry_baseline": 3259.6666666666665,
+   "cost_per_geometry_transfer": 263.85185185185185,
+   "search_cost": 5929,
+   "crossover_geometries": 1.9790942920370393
+  },
+  {
+   "workflow": "neurovqe-warm-cheap-search",
+   "baseline_arm": "hea-cold-30",
+   "baseline_successes": 26,
+   "workflow_successes": 27,
+   "geometries": 27,
+   "cost_per_geometry_baseline": 22416.777777777777,
+   "cost_per_geometry_transfer": 263.85185185185185,
+   "search_cost": 5929,
+   "crossover_geometries": 0.2676395894531113
+  },
+  {
+   "workflow": "neurovqe-warm-cheap-search",
+   "baseline_arm": "hea-warm",
+   "baseline_successes": 27,
+   "workflow_successes": 27,
+   "geometries": 27,
+   "cost_per_geometry_baseline": 1202.6666666666667,
+   "cost_per_geometry_transfer": 263.85185185185185,
+   "search_cost": 5929,
+   "crossover_geometries": 6.315409499763295
+  }
+ ],
+ "arms": {
+  "hea-cold-1": {
+   "rows": [
+    {
+     "bond_length": 0.4,
+     "error_Ha": 0.7550008447481384,
+     "success": false,
+     "energy_evals": 33
+    },
+    {
+     "bond_length": 0.5,
+     "error_Ha": 0.7029858485924587,
+     "success": false,
+     "energy_evals": 33
+    },
+    {
+     "bond_length": 0.6,
+     "error_Ha": 0.6560340302604357,
+     "success": false,
+     "energy_evals": 33
+    },
+    {
+     "bond_length": 0.7,
+     "error_Ha": 0.6143038920804764,
+     "success": false,
+     "energy_evals": 33
+    },
+    {
+     "bond_length": 0.8,
+     "error_Ha": 0.5777931503319901,
+     "success": false,
+     "energy_evals": 33
+    },
+    {
+     "bond_length": 0.9,
+     "error_Ha": 0.5463142726266628,
+     "success": false,
+     "energy_evals": 33
+    },
+    {
+     "bond_length": 1.0,
+     "error_Ha": 0.5194833612688917,
+     "success": false,
+     "energy_evals": 33
+    },
+    {
+     "bond_length": 1.1,
+     "error_Ha": 0.4968727640585936,
+     "success": false,
+     "energy_evals": 33
+    },
+    {
+     "bond_length": 1.2,
+     "error_Ha": 0.47813668186493485,
+     "success": false,
+     "energy_evals": 33
+    },
+    {
+     "bond_length": 1.3,
+     "error_Ha": 0.4630221682111838,
+     "success": false,
+     "energy_evals": 33
+    },
+    {
+     "bond_length": 1.4,
+     "error_Ha": 0.45131041994990195,
+     "success": false,
+     "energy_evals": 33
+    },
+    {
+     "bond_length": 1.5,
+     "error_Ha": 0.4427532882830103,
+     "success": false,
+     "energy_evals": 33
+    },
+    {
+     "bond_length": 1.6,
+     "error_Ha": 0.4370366310416871,
+     "success": false,
+     "energy_evals": 33
+    },
+    {
+     "bond_length": 1.7,
+     "error_Ha": 0.43377510694469057,
+     "success": false,
+     "energy_evals": 33
+    },
+    {
+     "bond_length": 1.8,
+     "error_Ha": 0.4325320263893083,
+     "success": false,
+     "energy_evals": 33
+    },
+    {
+     "bond_length": 1.9,
+     "error_Ha": 0.43285387557501975,
+     "success": false,
+     "energy_evals": 33
+    },
+    {
+     "bond_length": 2.0,
+     "error_Ha": 0.4343076815543593,
+     "success": false,
+     "energy_evals": 33
+    },
+    {
+     "bond_length": 2.1,
+     "error_Ha": 0.4365110892979297,
+     "success": false,
+     "energy_evals": 33
+    },
+    {
+     "bond_length": 2.2,
+     "error_Ha": 0.4391496762348367,
+     "success": false,
+     "energy_evals": 33
+    },
+    {
+     "bond_length": 2.3,
+     "error_Ha": 0.44198127468237913,
+     "success": false,
+     "energy_evals": 33
+    },
+    {
+     "bond_length": 2.4,
+     "error_Ha": 0.44483059069763087,
+     "success": false,
+     "energy_evals": 33
+    },
+    {
+     "bond_length": 2.5,
+     "error_Ha": 0.4475785129595135,
+     "success": false,
+     "energy_evals": 33
+    },
+    {
+     "bond_length": 2.6,
+     "error_Ha": 0.4501498673496759,
+     "success": false,
+     "energy_evals": 33
+    },
+    {
+     "bond_length": 2.7,
+     "error_Ha": 0.452502029302398,
+     "success": false,
+     "energy_evals": 33
+    },
+    {
+     "bond_length": 2.8,
+     "error_Ha": 0.4546155134714014,
+     "success": false,
+     "energy_evals": 33
+    },
+    {
+     "bond_length": 2.9,
+     "error_Ha": 0.4564867551127264,
+     "success": false,
+     "energy_evals": 33
+    },
+    {
+     "bond_length": 3.0,
+     "error_Ha": 0.45812281531757076,
+     "success": false,
+     "energy_evals": 33
+    }
+   ],
+   "energy_evals": 891,
+   "search_energy_evals": 0
+  },
+  "hea-cold-5": {
+   "rows": [
+    {
+     "bond_length": 0.4,
+     "error_Ha": 1.021849271864994e-11,
+     "success": true,
+     "energy_evals": 3300
+    },
+    {
+     "bond_length": 0.5,
+     "error_Ha": 1.3064438419974067e-11,
+     "success": true,
+     "energy_evals": 4026
+    },
+    {
+     "bond_length": 0.6,
+     "error_Ha": 2.339020088726329e-10,
+     "success": true,
+     "energy_evals": 2640
+    },
+    {
+     "bond_length": 0.7,
+     "error_Ha": 3.01443314754124e-11,
+     "success": true,
+     "energy_evals": 3894
+    },
+    {
+     "bond_length": 0.8,
+     "error_Ha": 1.632469714962781e-10,
+     "success": true,
+     "energy_evals": 3135
+    },
+    {
+     "bond_length": 0.9,
+     "error_Ha": 1.917732639356018e-11,
+     "success": true,
+     "energy_evals": 3036
+    },
+    {
+     "bond_length": 1.0,
+     "error_Ha": 3.349271970876089e-10,
+     "success": true,
+     "energy_evals": 3366
+    },
+    {
+     "bond_length": 1.1,
+     "error_Ha": 1.397122417756691e-10,
+     "success": true,
+     "energy_evals": 2508
+    },
+    {
+     "bond_length": 1.2,
+     "error_Ha": 3.326361408539924e-11,
+     "success": true,
+     "energy_evals": 4950
+    },
+    {
+     "bond_length": 1.3,
+     "error_Ha": 7.00712821100069e-11,
+     "success": true,
+     "energy_evals": 2607
+    },
+    {
+     "bond_length": 1.4,
+     "error_Ha": 2.2835711099844502e-10,
+     "success": true,
+     "energy_evals": 3366
+    },
+    {
+     "bond_length": 1.5,
+     "error_Ha": 6.721068146475773e-12,
+     "success": true,
+     "energy_evals": 3861
+    },
+    {
+     "bond_length": 1.6,
+     "error_Ha": 1.5484857840419863e-10,
+     "success": true,
+     "energy_evals": 3531
+    },
+    {
+     "bond_length": 1.7,
+     "error_Ha": 4.4475101379504167e-10,
+     "success": true,
+     "energy_evals": 3003
+    },
+    {
+     "bond_length": 1.8,
+     "error_Ha": 6.763001270115865e-11,
+     "success": true,
+     "energy_evals": 2376
+    },
+    {
+     "bond_length": 1.9,
+     "error_Ha": 0.03316912076795797,
+     "success": false,
+     "energy_evals": 3300
+    },
+    {
+     "bond_length": 2.0,
+     "error_Ha": 0.02410379297591536,
+     "success": false,
+     "energy_evals": 2607
+    },
+    {
+     "bond_length": 2.1,
+     "error_Ha": 0.01738198912483324,
+     "success": false,
+     "energy_evals": 4257
+    },
+    {
+     "bond_length": 2.2,
+     "error_Ha": 1.7510659588992894e-11,
+     "success": true,
+     "energy_evals": 3201
+    },
+    {
+     "bond_length": 2.3,
+     "error_Ha": 0.008863747500500674,
+     "success": false,
+     "energy_evals": 2343
+    },
+    {
+     "bond_length": 2.4,
+     "error_Ha": 0.006274080915638081,
+     "success": false,
+     "energy_evals": 2574
+    },
+    {
+     "bond_length": 2.5,
+     "error_Ha": 3.7614356074300304e-10,
+     "success": true,
+     "energy_evals": 2838
+    },
+    {
+     "bond_length": 2.6,
+     "error_Ha": 2.4713142643406627e-10,
+     "success": true,
+     "energy_evals": 2442
+    },
+    {
+     "bond_length": 2.7,
+     "error_Ha": 0.002149071573385397,
+     "success": false,
+     "energy_evals": 2673
+    },
+    {
+     "bond_length": 2.8,
+     "error_Ha": 2.8033397825311113e-10,
+     "success": true,
+     "energy_evals": 4620
+    },
+    {
+     "bond_length": 2.9,
+     "error_Ha": 5.67223379377424e-10,
+     "success": true,
+     "energy_evals": 3036
+    },
+    {
+     "bond_length": 3.0,
+     "error_Ha": 0.0006953512899015024,
+     "success": true,
+     "energy_evals": 4521
+    }
+   ],
+   "energy_evals": 88011,
+   "search_energy_evals": 0
+  },
+  "hea-cold-30": {
+   "rows": [
+    {
+     "bond_length": 0.4,
+     "error_Ha": 2.915712116191571e-11,
+     "success": true,
+     "energy_evals": 30690
+    },
+    {
+     "bond_length": 0.5,
+     "error_Ha": 8.479883462086946e-13,
+     "success": true,
+     "energy_evals": 27291
+    },
+    {
+     "bond_length": 0.6,
+     "error_Ha": 1.0864864563586707e-11,
+     "success": true,
+     "energy_evals": 27390
+    },
+    {
+     "bond_length": 0.7,
+     "error_Ha": 7.543299318513164e-12,
+     "success": true,
+     "energy_evals": 26631
+    },
+    {
+     "bond_length": 0.8,
+     "error_Ha": 1.605804378357334e-11,
+     "success": true,
+     "energy_evals": 24321
+    },
+    {
+     "bond_length": 0.9,
+     "error_Ha": 1.0387690707602815e-11,
+     "success": true,
+     "energy_evals": 23265
+    },
+    {
+     "bond_length": 1.0,
+     "error_Ha": 5.42788036739239e-12,
+     "success": true,
+     "energy_evals": 28281
+    },
+    {
+     "bond_length": 1.1,
+     "error_Ha": 3.6206593279075605e-12,
+     "success": true,
+     "energy_evals": 23958
+    },
+    {
+     "bond_length": 1.2,
+     "error_Ha": 9.08162434143378e-13,
+     "success": true,
+     "energy_evals": 23529
+    },
+    {
+     "bond_length": 1.3,
+     "error_Ha": 9.738876372011873e-13,
+     "success": true,
+     "energy_evals": 27489
+    },
+    {
+     "bond_length": 1.4,
+     "error_Ha": 1.3875567361765206e-12,
+     "success": true,
+     "energy_evals": 25047
+    },
+    {
+     "bond_length": 1.5,
+     "error_Ha": 5.180189610598518e-12,
+     "success": true,
+     "energy_evals": 26895
+    },
+    {
+     "bond_length": 1.6,
+     "error_Ha": 1.9373391779708982e-11,
+     "success": true,
+     "energy_evals": 20691
+    },
+    {
+     "bond_length": 1.7,
+     "error_Ha": 6.679679032117747e-11,
+     "success": true,
+     "energy_evals": 21582
+    },
+    {
+     "bond_length": 1.8,
+     "error_Ha": 1.184027320633163e-10,
+     "success": true,
+     "energy_evals": 18711
+    },
+    {
+     "bond_length": 1.9,
+     "error_Ha": 2.1155188711929895e-11,
+     "success": true,
+     "energy_evals": 19074
+    },
+    {
+     "bond_length": 2.0,
+     "error_Ha": 3.4273528459749514e-10,
+     "success": true,
+     "energy_evals": 18249
+    },
+    {
+     "bond_length": 2.1,
+     "error_Ha": 5.2081450263585793e-11,
+     "success": true,
+     "energy_evals": 17919
+    },
+    {
+     "bond_length": 2.2,
+     "error_Ha": 7.115419364822628e-12,
+     "success": true,
+     "energy_evals": 19569
+    },
+    {
+     "bond_length": 2.3,
+     "error_Ha": 7.471423479898931e-11,
+     "success": true,
+     "energy_evals": 17226
+    },
+    {
+     "bond_length": 2.4,
+     "error_Ha": 6.792154616519497e-10,
+     "success": true,
+     "energy_evals": 20658
+    },
+    {
+     "bond_length": 2.5,
+     "error_Ha": 1.8294676884522687e-10,
+     "success": true,
+     "energy_evals": 19107
+    },
+    {
+     "bond_length": 2.6,
+     "error_Ha": 0.0030899308423615324,
+     "success": false,
+     "energy_evals": 19503
+    },
+    {
+     "bond_length": 2.7,
+     "error_Ha": 3.88518106575475e-11,
+     "success": true,
+     "energy_evals": 20328
+    },
+    {
+     "bond_length": 2.8,
+     "error_Ha": 3.890909816561816e-11,
+     "success": true,
+     "energy_evals": 19503
+    },
+    {
+     "bond_length": 2.9,
+     "error_Ha": 2.8730462453552263e-11,
+     "success": true,
+     "energy_evals": 18810
+    },
+    {
+     "bond_length": 3.0,
+     "error_Ha": 2.9809654744639147e-10,
+     "success": true,
+     "energy_evals": 19536
+    }
+   ],
+   "energy_evals": 605253,
+   "search_energy_evals": 0
+  },
+  "hea-warm": {
+   "rows": [
+    {
+     "bond_length": 0.4,
+     "error_Ha": 1.5898393712632242e-13,
+     "success": true,
+     "energy_evals": 132
+    },
+    {
+     "bond_length": 0.5,
+     "error_Ha": 3.750333377183779e-13,
+     "success": true,
+     "energy_evals": 132
+    },
+    {
+     "bond_length": 0.6,
+     "error_Ha": 1.1097789354153065e-12,
+     "success": true,
+     "energy_evals": 132
+    },
+    {
+     "bond_length": 0.7,
+     "error_Ha": 4.8478998593282085e-12,
+     "success": true,
+     "energy_evals": 28776
+    },
+    {
+     "bond_length": 0.8,
+     "error_Ha": 9.230394226733551e-13,
+     "success": true,
+     "energy_evals": 132
+    },
+    {
+     "bond_length": 0.9,
+     "error_Ha": 5.848654893725325e-13,
+     "success": true,
+     "energy_evals": 132
+    },
+    {
+     "bond_length": 1.0,
+     "error_Ha": 8.986145161316017e-13,
+     "success": true,
+     "energy_evals": 132
+    },
+    {
+     "bond_length": 1.1,
+     "error_Ha": 1.5694112676101213e-12,
+     "success": true,
+     "energy_evals": 132
+    },
+    {
+     "bond_length": 1.2,
+     "error_Ha": 2.645883512286673e-12,
+     "success": true,
+     "energy_evals": 132
+    },
+    {
+     "bond_length": 1.3,
+     "error_Ha": 4.105160655853979e-12,
+     "success": true,
+     "energy_evals": 132
+    },
+    {
+     "bond_length": 1.4,
+     "error_Ha": 5.671907388205e-12,
+     "success": true,
+     "energy_evals": 132
+    },
+    {
+     "bond_length": 1.5,
+     "error_Ha": 6.8366423633392515e-12,
+     "success": true,
+     "energy_evals": 132
+    },
+    {
+     "bond_length": 1.6,
+     "error_Ha": 7.10753678134779e-12,
+     "success": true,
+     "energy_evals": 132
+    },
+    {
+     "bond_length": 1.7,
+     "error_Ha": 6.3543614814420835e-12,
+     "success": true,
+     "energy_evals": 132
+    },
+    {
+     "bond_length": 1.8,
+     "error_Ha": 4.9040771443742415e-12,
+     "success": true,
+     "energy_evals": 132
+    },
+    {
+     "bond_length": 1.9,
+     "error_Ha": 3.2995828291859652e-12,
+     "success": true,
+     "energy_evals": 132
+    },
+    {
+     "bond_length": 2.0,
+     "error_Ha": 1.9630963521422018e-12,
+     "success": true,
+     "energy_evals": 132
+    },
+    {
+     "bond_length": 2.1,
+     "error_Ha": 1.056932319443149e-12,
+     "success": true,
+     "energy_evals": 132
+    },
+    {
+     "bond_length": 2.2,
+     "error_Ha": 1.2214673716925972e-12,
+     "success": true,
+     "energy_evals": 132
+    },
+    {
+     "bond_length": 2.3,
+     "error_Ha": 1.2401557558661125e-10,
+     "success": true,
+     "energy_evals": 132
+    },
+    {
+     "bond_length": 2.4,
+     "error_Ha": -8.881784197001252e-16,
+     "success": true,
+     "energy_evals": 231
+    },
+    {
+     "bond_length": 2.5,
+     "error_Ha": 4.3076653355456074e-14,
+     "success": true,
+     "energy_evals": 132
+    },
+    {
+     "bond_length": 2.6,
+     "error_Ha": 5.88418203051333e-14,
+     "success": true,
+     "energy_evals": 132
+    },
+    {
+     "bond_length": 2.7,
+     "error_Ha": 9.85300729894334e-12,
+     "success": true,
+     "energy_evals": 132
+    },
+    {
+     "bond_length": 2.8,
+     "error_Ha": 1.709876684685696e-11,
+     "success": true,
+     "energy_evals": 198
+    },
+    {
+     "bond_length": 2.9,
+     "error_Ha": 2.8297919563158302e-11,
+     "success": true,
+     "energy_evals": 132
+    },
+    {
+     "bond_length": 3.0,
+     "error_Ha": -5.551115123125783e-16,
+     "success": true,
+     "energy_evals": 231
+    }
+   ],
+   "energy_evals": 32472,
+   "search_energy_evals": 0
+  },
+  "neurovqe-cold-5": {
+   "rows": [
+    {
+     "bond_length": 0.4,
+     "error_Ha": 0.009788310472055084,
+     "success": false,
+     "energy_evals": 1909
+    },
+    {
+     "bond_length": 0.5,
+     "error_Ha": 2.0971002712144582e-11,
+     "success": true,
+     "energy_evals": 2714
+    },
+    {
+     "bond_length": 0.6,
+     "error_Ha": 1.555835460465005e-10,
+     "success": true,
+     "energy_evals": 1817
+    },
+    {
+     "bond_length": 0.7,
+     "error_Ha": 7.131750745514864e-10,
+     "success": true,
+     "energy_evals": 2415
+    },
+    {
+     "bond_length": 0.8,
+     "error_Ha": 3.2399904981161853e-10,
+     "success": true,
+     "energy_evals": 2139
+    },
+    {
+     "bond_length": 0.9,
+     "error_Ha": 0.028646240284728508,
+     "success": false,
+     "energy_evals": 1863
+    },
+    {
+     "bond_length": 1.0,
+     "error_Ha": 2.7256419343757443e-11,
+     "success": true,
+     "energy_evals": 1794
+    },
+    {
+     "bond_length": 1.1,
+     "error_Ha": 2.413542699031268e-10,
+     "success": true,
+     "energy_evals": 2162
+    },
+    {
+     "bond_length": 1.2,
+     "error_Ha": 3.1671998357296616e-11,
+     "success": true,
+     "energy_evals": 1978
+    },
+    {
+     "bond_length": 1.3,
+     "error_Ha": 0.062075650690178175,
+     "success": false,
+     "energy_evals": 2622
+    },
+    {
+     "bond_length": 1.4,
+     "error_Ha": 0.07398759472311689,
+     "success": false,
+     "energy_evals": 1633
+    },
+    {
+     "bond_length": 1.5,
+     "error_Ha": 4.015676680069191e-12,
+     "success": true,
+     "energy_evals": 2001
+    },
+    {
+     "bond_length": 1.6,
+     "error_Ha": 2.036459889609432e-11,
+     "success": true,
+     "energy_evals": 2024
+    },
+    {
+     "bond_length": 1.7,
+     "error_Ha": 0.061089255140932774,
+     "success": false,
+     "energy_evals": 1702
+    },
+    {
+     "bond_length": 1.8,
+     "error_Ha": 0.045242046333599406,
+     "success": false,
+     "energy_evals": 1748
+    },
+    {
+     "bond_length": 1.9,
+     "error_Ha": 0.033169120663326446,
+     "success": false,
+     "energy_evals": 2024
+    },
+    {
+     "bond_length": 2.0,
+     "error_Ha": 0.024103792991368556,
+     "success": false,
+     "energy_evals": 1518
+    },
+    {
+     "bond_length": 2.1,
+     "error_Ha": 1.2538414750906668e-11,
+     "success": true,
+     "energy_evals": 1541
+    },
+    {
+     "bond_length": 2.2,
+     "error_Ha": 0.012450398706993049,
+     "success": false,
+     "energy_evals": 1633
+    },
+    {
+     "bond_length": 2.3,
+     "error_Ha": 0.00886374747423968,
+     "success": false,
+     "energy_evals": 1380
+    },
+    {
+     "bond_length": 2.4,
+     "error_Ha": 1.1161860324904183e-10,
+     "success": true,
+     "energy_evals": 1840
+    },
+    {
+     "bond_length": 2.5,
+     "error_Ha": 0.004415833240330569,
+     "success": false,
+     "energy_evals": 1541
+    },
+    {
+     "bond_length": 2.6,
+     "error_Ha": 7.582495742397555e-10,
+     "success": true,
+     "energy_evals": 2231
+    },
+    {
+     "bond_length": 2.7,
+     "error_Ha": 9.552358903874847e-13,
+     "success": true,
+     "energy_evals": 1702
+    },
+    {
+     "bond_length": 2.8,
+     "error_Ha": 0.0014852364709708743,
+     "success": true,
+     "energy_evals": 1771
+    },
+    {
+     "bond_length": 2.9,
+     "error_Ha": 0.0010197005399461556,
+     "success": true,
+     "energy_evals": 1472
+    },
+    {
+     "bond_length": 3.0,
+     "error_Ha": 0.0006953512893989044,
+     "success": true,
+     "energy_evals": 1702
+    }
+   ],
+   "energy_evals": 50876,
+   "search_energy_evals": 236559
+  },
+  "neurovqe-warm": {
+   "rows": [
+    {
+     "bond_length": 0.4,
+     "error_Ha": 6.264211371842521e-12,
+     "success": true,
+     "energy_evals": 92
+    },
+    {
+     "bond_length": 0.5,
+     "error_Ha": 8.358203018588028e-12,
+     "success": true,
+     "energy_evals": 138
+    },
+    {
+     "bond_length": 0.6,
+     "error_Ha": 1.6679324588153577e-11,
+     "success": true,
+     "energy_evals": 92
+    },
+    {
+     "bond_length": 0.7,
+     "error_Ha": 3.858202646256359e-11,
+     "success": true,
+     "energy_evals": 17250
+    },
+    {
+     "bond_length": 0.8,
+     "error_Ha": 2.347722016793341e-11,
+     "success": true,
+     "energy_evals": 92
+    },
+    {
+     "bond_length": 0.9,
+     "error_Ha": 1.868749599509556e-11,
+     "success": true,
+     "energy_evals": 138
+    },
+    {
+     "bond_length": 1.0,
+     "error_Ha": 1.9114487770366395e-11,
+     "success": true,
+     "energy_evals": 92
+    },
+    {
+     "bond_length": 1.1,
+     "error_Ha": 1.903299740035891e-11,
+     "success": true,
+     "energy_evals": 92
+    },
+    {
+     "bond_length": 1.2,
+     "error_Ha": 1.456901266294608e-11,
+     "success": true,
+     "energy_evals": 138
+    },
+    {
+     "bond_length": 1.3,
+     "error_Ha": 1.3536949339254534e-11,
+     "success": true,
+     "energy_evals": 92
+    },
+    {
+     "bond_length": 1.4,
+     "error_Ha": 8.151479491402824e-12,
+     "success": true,
+     "energy_evals": 138
+    },
+    {
+     "bond_length": 1.5,
+     "error_Ha": 9.9342756243459e-12,
+     "success": true,
+     "energy_evals": 92
+    },
+    {
+     "bond_length": 1.6,
+     "error_Ha": 5.854317031150913e-12,
+     "success": true,
+     "energy_evals": 138
+    },
+    {
+     "bond_length": 1.7,
+     "error_Ha": 6.96676050182532e-12,
+     "success": true,
+     "energy_evals": 92
+    },
+    {
+     "bond_length": 1.8,
+     "error_Ha": 3.5407232701345492e-12,
+     "success": true,
+     "energy_evals": 138
+    },
+    {
+     "bond_length": 1.9,
+     "error_Ha": 4.07740508023835e-12,
+     "success": true,
+     "energy_evals": 92
+    },
+    {
+     "bond_length": 2.0,
+     "error_Ha": 1.6640022693081846e-12,
+     "success": true,
+     "energy_evals": 138
+    },
+    {
+     "bond_length": 2.1,
+     "error_Ha": 1.0795808691455022e-12,
+     "success": true,
+     "energy_evals": 92
+    },
+    {
+     "bond_length": 2.2,
+     "error_Ha": 8.699041487147952e-12,
+     "success": true,
+     "energy_evals": 92
+    },
+    {
+     "bond_length": 2.3,
+     "error_Ha": 5.9005023089753195e-12,
+     "success": true,
+     "energy_evals": 138
+    },
+    {
+     "bond_length": 2.4,
+     "error_Ha": 2.5824897775805766e-12,
+     "success": true,
+     "energy_evals": 92
+    },
+    {
+     "bond_length": 2.5,
+     "error_Ha": 7.771561172376096e-13,
+     "success": true,
+     "energy_evals": 138
+    },
+    {
+     "bond_length": 2.6,
+     "error_Ha": 1.4521717162097048e-13,
+     "success": true,
+     "energy_evals": 92
+    },
+    {
+     "bond_length": 2.7,
+     "error_Ha": 2.8849811428699468e-11,
+     "success": true,
+     "energy_evals": 92
+    },
+    {
+     "bond_length": 2.8,
+     "error_Ha": 1.026922991087531e-10,
+     "success": true,
+     "energy_evals": 138
+    },
+    {
+     "bond_length": 2.9,
+     "error_Ha": 4.684030940893535e-13,
+     "success": true,
+     "energy_evals": 138
+    },
+    {
+     "bond_length": 3.0,
+     "error_Ha": 1.0902390101819037e-13,
+     "success": true,
+     "energy_evals": 92
+    }
+   ],
+   "energy_evals": 20148,
+   "search_energy_evals": 236559
+  },
+  "neurovqe-warm-cheap-search": {
+   "rows": [
+    {
+     "bond_length": 0.4,
+     "error_Ha": 2.4313884239290928e-14,
+     "success": true,
+     "energy_evals": 52
+    },
+    {
+     "bond_length": 0.5,
+     "error_Ha": 6.17284001691587e-14,
+     "success": true,
+     "energy_evals": 52
+    },
+    {
+     "bond_length": 0.6,
+     "error_Ha": 1.3367085216486885e-13,
+     "success": true,
+     "energy_evals": 52
+    },
+    {
+     "bond_length": 0.7,
+     "error_Ha": 4.440892098500626e-16,
+     "success": true,
+     "energy_evals": 5772
+    },
+    {
+     "bond_length": 0.8,
+     "error_Ha": 2.3314683517128287e-13,
+     "success": true,
+     "energy_evals": 52
+    },
+    {
+     "bond_length": 0.9,
+     "error_Ha": 4.460876112943879e-13,
+     "success": true,
+     "energy_evals": 52
+    },
+    {
+     "bond_length": 1.0,
+     "error_Ha": 8.331113576787175e-13,
+     "success": true,
+     "energy_evals": 52
+    },
+    {
+     "bond_length": 1.1,
+     "error_Ha": 1.5156764732182637e-12,
+     "success": true,
+     "energy_evals": 52
+    },
+    {
+     "bond_length": 1.2,
+     "error_Ha": 2.603695037350917e-12,
+     "success": true,
+     "energy_evals": 52
+    },
+    {
+     "bond_length": 1.3,
+     "error_Ha": 4.0769609910285e-12,
+     "success": true,
+     "energy_evals": 52
+    },
+    {
+     "bond_length": 1.4,
+     "error_Ha": 5.657252444279948e-12,
+     "success": true,
+     "energy_evals": 52
+    },
+    {
+     "bond_length": 1.5,
+     "error_Ha": 6.8304251144013506e-12,
+     "success": true,
+     "energy_evals": 52
+    },
+    {
+     "bond_length": 1.6,
+     "error_Ha": 7.1062045137182395e-12,
+     "success": true,
+     "energy_evals": 52
+    },
+    {
+     "bond_length": 1.7,
+     "error_Ha": 6.3543614814420835e-12,
+     "success": true,
+     "energy_evals": 52
+    },
+    {
+     "bond_length": 1.8,
+     "error_Ha": 4.9045212335840915e-12,
+     "success": true,
+     "energy_evals": 52
+    },
+    {
+     "bond_length": 1.9,
+     "error_Ha": 3.2995828291859652e-12,
+     "success": true,
+     "energy_evals": 52
+    },
+    {
+     "bond_length": 2.0,
+     "error_Ha": 1.9632073744446643e-12,
+     "success": true,
+     "energy_evals": 52
+    },
+    {
+     "bond_length": 2.1,
+     "error_Ha": 1.0524914273446484e-12,
+     "success": true,
+     "energy_evals": 52
+    },
+    {
+     "bond_length": 2.2,
+     "error_Ha": 5.17585974080248e-13,
+     "success": true,
+     "energy_evals": 52
+    },
+    {
+     "bond_length": 2.3,
+     "error_Ha": 2.3736568266485847e-13,
+     "success": true,
+     "energy_evals": 52
+    },
+    {
+     "bond_length": 2.4,
+     "error_Ha": 1.0302869668521453e-13,
+     "success": true,
+     "energy_evals": 52
+    },
+    {
+     "bond_length": 2.5,
+     "error_Ha": 4.3076653355456074e-14,
+     "success": true,
+     "energy_evals": 52
+    },
+    {
+     "bond_length": 2.6,
+     "error_Ha": 1.7319479184152442e-14,
+     "success": true,
+     "energy_evals": 52
+    },
+    {
+     "bond_length": 2.7,
+     "error_Ha": 7.105427357601002e-15,
+     "success": true,
+     "energy_evals": 52
+    },
+    {
+     "bond_length": 2.8,
+     "error_Ha": 2.4424906541753444e-15,
+     "success": true,
+     "energy_evals": 52
+    },
+    {
+     "bond_length": 2.9,
+     "error_Ha": 1.1102230246251565e-15,
+     "success": true,
+     "energy_evals": 52
+    },
+    {
+     "bond_length": 3.0,
+     "error_Ha": -1.1102230246251565e-16,
+     "success": true,
+     "energy_evals": 52
+    }
+   ],
+   "energy_evals": 7124,
+   "search_energy_evals": 5929
+  }
+ }
+}

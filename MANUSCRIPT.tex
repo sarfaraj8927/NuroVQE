@@ -1,0 +1,1389 @@
+% NeuroVQE -- manuscript prepared in the format of the npj journals
+% (npj Quantum Information / npj Computational Materials submission style:
+%  single column, Abstract, Introduction, Results, Discussion, Methods,
+%  Data availability, Code availability, References, back matter).
+\documentclass[11pt,a4paper]{article}
+
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[T1]{fontenc}
+  \usepackage[utf8]{inputenc}
+  \usepackage{lmodern}
+  \usepackage{textcomp}
+\else
+  \usepackage{fontspec}
+\fi
+
+\usepackage[margin=2.4cm]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{caption}
+\usepackage{enumitem}
+\usepackage{microtype}
+\usepackage[hidelinks]{hyperref}
+\usepackage{setspace}
+
+\captionsetup[table]{font=small,labelfont=bf,justification=raggedright,singlelinecheck=false}
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+\newtheorem{assumption}[theorem]{Assumption}
+
+\newcommand{\Ha}{\,\mathrm{Ha}}
+\newcommand{\mHa}{\,\mathrm{mHa}}
+\newcommand{\tr}{\operatorname{Tr}}
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\Id}{\mathbb{I}}
+\newcommand{\Lam}{\Lambda}
+\newcommand{\form}[1]{\texttt{#1}}
+\newcommand{\checkedby}[1]{\par\nobreak\vspace{1pt}\hfill\textnormal{\footnotesize[#1]}}
+
+\title{\bfseries Automated, noise-aware design of variational quantum circuits for
+molecular simulation on a machine-checked mathematical foundation}
+
+\author{Sarfaraj\thanks{Correspondence: Sarfaraj.}\quad and\quad Soamdeep Singha\\[2pt]
+\small Vidyasagar University, Midnapore, West Bengal, India}
+\date{}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\noindent
+The accuracy of the variational quantum eigensolver (VQE) is decided almost entirely by the
+ansatz, a circuit that is at present designed by hand for each molecule and each device.
+We present NeuroVQE, a framework in which ansatz design is posed as a search over circuit
+architectures, the calibration data of the target chip enter a deterministic layout stage,
+and the cost of the whole workflow is charged over a complete potential-energy curve rather
+than a single geometry. The framework rests on a theory that we state as numbered theorems
+with complete proofs and that we have, in addition, transcribed into the Lean~4 proof
+assistant and checked by its kernel: the variational bound, the exactness and the precise
+scope of the parameter-shift rule, the range and monotonicity of the circuit survival
+factor, the exact bias of a global depolarizing channel, the order-theoretic correctness of
+the accuracy-constrained selection rule and of the reward that implements it, the Haar
+fidelity reference used to measure expressibility, the sample complexity of a curriculum,
+and the amortisation crossover. On H$_2$/STO-3G under the Jordan--Wigner transformation
+(four qubits) at twenty-seven bond lengths, with an exact statevector and density-matrix
+simulator validated against PySCF to $10^{-15}\Ha$, the search returns circuits with three
+CNOT gates at depth five that reach chemical accuracy across the whole curve, against
+forty-eight CNOT gates for UCCSD, with a noise bias of $+0.043\Ha$ against $+0.728\Ha$. A
+single discovered architecture transfers to all twenty-seven geometries under parameter
+re-optimisation; calibration-driven layout halves the median noisy energy error on a
+heterogeneous chip and removes every use of its badly calibrated link; and the complete
+workflow reaches chemical accuracy at 27/27 geometries for 13{,}053 energy evaluations
+including its own search, against 32{,}472 for the best hand-designed baseline, the search
+being repaid after 6.3 geometries.
+\end{abstract}
+
+\noindent\textbf{Keywords:} variational quantum eigensolver; quantum architecture search;
+noise-aware compilation; multi-objective optimisation; formal verification.
+
+\section{Introduction}
+
+Estimating the ground-state energy of a molecular Hamiltonian is among the few tasks for
+which quantum hardware of the present generation is plausibly useful\cite{preskill2018}.
+The variational quantum eigensolver\cite{peruzzo2014,mcclean2016} prepares a parameterised
+state $|\psi(\boldsymbol{\theta})\rangle$ on the device, measures the expectation value of
+the qubit Hamiltonian, and delegates the minimisation over $\boldsymbol{\theta}$ to a
+classical optimiser. The variational principle guarantees that the number returned is an
+upper bound on the true ground-state energy, so the algorithm cannot be wrong in the
+direction that matters; what it can be is far from tight, and how far is decided by the
+ansatz.
+
+The two standard families sit at opposite ends of a trade-off. Chemistry-derived ansätze
+such as unitary coupled cluster with single and double excitations (UCCSD) are systematically
+accurate but require, even for the smallest molecule in a minimal basis, tens of two-qubit
+gates; on hardware with a two-qubit error rate of order $10^{-2}$ such a circuit is
+dominated by its own noise. Hardware-efficient ansätze\cite{kandala2017} are shallow by
+construction but carry no chemical structure, so their accuracy depends on the optimiser
+being lucky, and adaptive constructions such as ADAPT-VQE\cite{grimsley2019} require an
+operator pool chosen per problem. In every case the circuit is designed by a person, for one
+molecule and for one device, and redesigned when either changes.
+
+This suggests treating the ansatz itself as the object to be optimised. Quantum architecture
+search does exactly that, but three questions decide whether an automated designer is worth
+using in practice, and they are rarely answered together. \emph{Is it worth its own cost?}
+A search that consumes more device time than it saves is a loss, and the honest unit of
+account is the energy evaluation, charged over the whole computation the chemist actually
+wants --- typically a potential-energy curve --- and not over a single geometry.
+\emph{Is it really device-specific?} Calibration data are useful only where they can change
+a decision; on a chip whose links are all alike, a noise penalty inside a search objective
+has nothing to choose between. \emph{Is the theory it rests on correct?} Architecture search
+mixes numerical analysis, probability, order theory and quantum information, and the errors
+that matter --- a sign, a normalisation, a missing range factor in a concentration bound ---
+are exactly the ones that survive informal review.
+
+We answer the three questions in a single framework, NeuroVQE, and we answer the third by
+construction: every mathematical statement on which the framework relies is stated here as a
+numbered theorem with a complete proof, and each has also been transcribed into the Lean~4
+proof assistant\cite{lean4,mathlib} and checked by its kernel, with no unproved step and no
+axioms beyond the standard three. The contributions are the following.
+
+\begin{enumerate}[label=(\roman*),leftmargin=2.2em]
+\item A theory of the four design decisions that define the framework (Results,
+``Theoretical framework''): the exact bias of a global depolarizing channel and the gap it
+allows between two circuits, which says precisely when device awareness can pay; the
+accuracy-constrained selection rule and the scalar reward that implements it, both shown to
+induce the intended preference; the monotonicity of the attainable error in the search
+budget, which makes reachability a property enforced by the schedule rather than an
+assumption; and the amortisation crossover, which fixes the number of geometries after which
+an automated designer repays its own cost.
+\item An exact four-qubit simulator, statevector and density matrix with Kraus channels,
+validated against PySCF\cite{pyscf} and OpenFermion\cite{openfermion} to $10^{-15}\Ha$, and a
+measurement of the parameter-shift rule confirming both its exactness ($2.6\times10^{-12}
+\Ha$) and its stated scope: a channel that depends on the rotation angle biases the
+estimator by $9.2\times10^{-5}\Ha$.
+\item A measured comparison of four search methods and eleven fixed ansätze at matched
+budget, a bond-length sweep with architecture transfer, an expressibility study, a shot-count
+and noise-bias analysis, a calibration-driven layout experiment on a heterogeneous chip, and
+a full-curve cost accounting. Results that do not favour the method are reported as such.
+\end{enumerate}
+
+\section{Results}
+
+\subsection{The framework}
+
+NeuroVQE consists of five stages.
+
+\begin{enumerate}[label=\arabic*.,leftmargin=2.2em]
+\item \textbf{Problem preparation.} Molecular integrals are computed classically, the
+fermionic Hamiltonian is mapped to qubits by the Jordan--Wigner transformation, and the
+Hartree--Fock reference state is prepared.
+\item \textbf{Architecture search.} A circuit is built block by block. The state of the
+decision process is the partially built circuit together with its energy estimate, its depth
+and its remaining budget; an action appends one block from a fixed pool that respects the
+coupling map of the device, so that no candidate requires routing. A single learner drives
+the search, with a reward that treats accuracy as a \emph{constraint} and hardware cost as
+the objective inside the feasible set (Theorem~\ref{thm:reward}). During the search the
+inner parameter optimisation runs at a reduced restart budget; full effort is spent only on
+the winner.
+\item \textbf{Layout.} The discovered architecture is a logical object. Logical qubits are
+assigned to physical qubits so as to maximise the survival factor $\Lam(G)$ computed from
+the calibration data alone. Relabelling leaves the ideal energy unchanged, so the stage
+costs no quantum time.
+\item \textbf{Parameter optimisation and transfer.} The winning architecture is optimised at
+a reference geometry with a large restart budget and thereafter transferred along the
+potential-energy curve, each geometry being warm-started from its predecessor.
+\item \textbf{Accounting.} Every arm of every experiment is charged in energy evaluations,
+the search included, and the workflow is compared with hand-designed baselines over the
+whole curve (Theorem~\ref{thm:amort}).
+\end{enumerate}
+
+\subsection{Theoretical framework}
+
+Throughout, $n$ is the number of qubits, $N=2^{n}$ the Hilbert-space dimension, $H$ the
+qubit Hamiltonian and $E_{0}$ its lowest eigenvalue. Chemical accuracy is $1.6\mHa$. Each
+result below carries, in brackets after its statement, the name of the corresponding
+machine-checked theorem; Supplementary Table~S1 gives the full correspondence.
+
+\subsubsection{Architectures and the variational objective}
+
+\begin{definition}[Architecture and parameterised circuit]\label{def:arch}
+Let $\mathcal{A}$ be a finite pool of \emph{blocks}, each block a fixed sequence of gates
+acting on qubits connected by the coupling map. An \emph{architecture} of depth budget $D$
+is a word $G\in\mathcal{A}^{D}$. Writing $k(G)$ for the number of rotation gates of $G$, the
+architecture defines a map
+\[
+   U_{G}\colon \R^{k(G)}\longrightarrow \mathrm{U}(N),\qquad
+   \boldsymbol{\theta}\longmapsto U_{G}(\boldsymbol{\theta}),
+\]
+and the VQE objective is
+$\mathcal{E}_{G}(\boldsymbol{\theta})
+   =\langle \psi_{0}|U_{G}(\boldsymbol{\theta})^{\dagger}HU_{G}(\boldsymbol{\theta})|\psi_{0}\rangle$
+for a fixed reference state $|\psi_{0}\rangle$.
+\end{definition}
+
+\begin{proposition}[Codomain of the circuit map]\label{prop:unitary}
+The codomain in Definition~\ref{def:arch} is the full unitary group and cannot be replaced by
+$\mathrm{SU}(N)$: the CNOT gate lies in $\mathrm{U}(4)$ and has determinant $-1$.
+\checkedby{\form{cnot\_mem\_unitaryGroup}, \form{cnot\_det}}
+\end{proposition}
+
+\begin{proof}
+In the computational basis CNOT is the permutation matrix exchanging the last two basis
+vectors, so $\mathrm{CNOT}^{\dagger}\mathrm{CNOT}=\Id$ and $\mathrm{CNOT}\in\mathrm{U}(4)$.
+A transposition has determinant $-1\neq1$, so $\mathrm{CNOT}\notin\mathrm{SU}(4)$.
+\end{proof}
+
+\begin{theorem}[Rayleigh--Ritz bound]\label{thm:var}
+Let $H$ be a self-adjoint operator on a finite-dimensional complex inner-product space
+$\mathcal{H}\neq\{0\}$. Then $H$ has a real eigenvalue $E_{0}$ such that
+$E_{0}\le\operatorname{Re}\langle\psi|H|\psi\rangle$ for every unit vector
+$\psi\in\mathcal{H}$. \checkedby{\form{variational\_principle}}
+\end{theorem}
+
+\begin{proof}
+By the spectral theorem for self-adjoint operators in finite dimension there is an
+orthonormal basis $(v_{1},\dots,v_{N})$ of $\mathcal{H}$ and real numbers
+$\lambda_{1},\dots,\lambda_{N}$ with $Hv_{k}=\lambda_{k}v_{k}$. Put
+$E_{0}=\min_{k}\lambda_{k}$, which is attained because the index set is finite and non-empty,
+and is therefore an eigenvalue of $H$. Let $\psi$ be a unit vector and write
+$\psi=\sum_{k}c_{k}v_{k}$, so that $\sum_{k}|c_{k}|^{2}=1$. Then
+\[
+  \langle\psi|H|\psi\rangle=\sum_{k}\lambda_{k}|c_{k}|^{2}
+  \ \ge\ E_{0}\sum_{k}|c_{k}|^{2}=E_{0},
+\]
+the quantity being real. Equivalently, and this is the route taken in the formalisation,
+$E_{0}$ is the infimum of the Rayleigh quotient
+$x\mapsto\operatorname{Re}\langle x|H|x\rangle/\|x\|^{2}$ over $x\neq0$; the quotient is
+bounded below by $-\|H\|$, the infimum is attained, and the minimiser is an eigenvector.
+\end{proof}
+
+\begin{corollary}\label{cor:var}
+For any family of unit vectors $\psi(\boldsymbol{\theta})$ indexed by a parameter set, the
+same $E_{0}$ satisfies
+$E_{0}\le\operatorname{Re}\langle\psi(\boldsymbol{\theta})|H|\psi(\boldsymbol{\theta})\rangle$
+for every $\boldsymbol{\theta}$; in particular
+$E_{0}\le\inf_{\boldsymbol{\theta}}\mathcal{E}_{G}(\boldsymbol{\theta})$ for every
+architecture $G$. \checkedby{\form{vqe\_objective\_lower\_bound}}
+\end{corollary}
+
+\begin{proof}
+Apply Theorem~\ref{thm:var} to each $\psi(\boldsymbol{\theta})$ and take the infimum over
+$\boldsymbol{\theta}$ of the resulting family of inequalities.
+\end{proof}
+
+Corollary~\ref{cor:var} is what makes the search well posed: every candidate architecture is
+scored by a quantity that is an upper bound on $E_{0}$, so a smaller score is genuinely
+better, whatever the optimiser has or has not achieved.
+
+\subsubsection{Gradients: exactness and scope}
+
+\begin{lemma}[Trigonometric form]\label{lem:trig}
+Let $P$ be a Hermitian involution ($P^{2}=\Id$), let $U(\theta)=e^{-i\theta P/2}$, let $\rho$
+be a state and $M$ an observable, and let $\Phi$ be a linear map on operators that does not
+depend on $\theta$. Then
+\[
+  f(\theta)=\tr\!\big[M\,\Phi\big(U(\theta)\rho\,U(\theta)^{\dagger}\big)\big]
+          = c+a\cos\theta+b\sin\theta
+\]
+with real constants $c,a,b$ independent of $\theta$.
+\checkedby{\form{zRot\_expectation\_trig\_form}}
+\end{lemma}
+
+\begin{proof}
+Since $P^{2}=\Id$, $U(\theta)=\cos(\theta/2)\Id-i\sin(\theta/2)P$. Hence
+\begin{align*}
+  U(\theta)\rho\,U(\theta)^{\dagger}
+  &=\cos^{2}(\tfrac{\theta}{2})\,\rho+\sin^{2}(\tfrac{\theta}{2})\,P\rho P
+   +i\sin(\tfrac{\theta}{2})\cos(\tfrac{\theta}{2})\,(\rho P-P\rho)\\[2pt]
+  &=\tfrac{1}{2}(\rho+P\rho P)+\tfrac{1}{2}\cos\theta\,(\rho-P\rho P)
+   +\tfrac{i}{2}\sin\theta\,(\rho P-P\rho),
+\end{align*}
+using $\cos^{2}(\theta/2)=\tfrac{1}{2}(1+\cos\theta)$,
+$\sin^{2}(\theta/2)=\tfrac{1}{2}(1-\cos\theta)$ and
+$2\sin(\theta/2)\cos(\theta/2)=\sin\theta$. Applying the $\theta$-independent linear map
+$\Phi$ and then the linear functional $X\mapsto\tr[MX]$ preserves this decomposition, so
+$f(\theta)=c+a\cos\theta+b\sin\theta$ with
+\[
+  c=\tfrac{1}{2}\tr\!\big[M\Phi(\rho+P\rho P)\big],\quad
+  a=\tfrac{1}{2}\tr\!\big[M\Phi(\rho-P\rho P)\big],\quad
+  b=\tfrac{i}{2}\tr\!\big[M\Phi(\rho P-P\rho)\big],
+\]
+none of which depends on $\theta$. For Hermitian $M$, $\rho$ and $P$ and a Hermiticity-preserving
+$\Phi$ the three constants are real, $i(\rho P-P\rho)$ being Hermitian. The formalisation
+verifies the identity entrywise for $P=Z$ on one qubit, for an arbitrary observable and an
+arbitrary $\rho$.
+\end{proof}
+
+\begin{theorem}[Parameter-shift rule]\label{thm:psr}
+If $f(\theta)=c+a\cos\theta+b\sin\theta$ then, for every $\theta$,
+\[
+  f'(\theta)=\tfrac{1}{2}\Big[f\big(\theta+\tfrac{\pi}{2}\big)
+                              -f\big(\theta-\tfrac{\pi}{2}\big)\Big],
+\]
+exactly and with no discretisation error. \checkedby{\form{parameter\_shift\_rule}}
+\end{theorem}
+
+\begin{proof}
+Differentiating, $f'(\theta)=-a\sin\theta+b\cos\theta$. On the other hand
+$\cos(\theta\pm\pi/2)=\mp\sin\theta$ and $\sin(\theta\pm\pi/2)=\pm\cos\theta$, so
+\[
+  f\big(\theta+\tfrac{\pi}{2}\big)=c-a\sin\theta+b\cos\theta,\qquad
+  f\big(\theta-\tfrac{\pi}{2}\big)=c+a\sin\theta-b\cos\theta,
+\]
+whose half-difference is $-a\sin\theta+b\cos\theta$.
+\end{proof}
+
+\begin{remark}[Scope]\label{rem:scope}
+The hypothesis of Lemma~\ref{lem:trig} that $\Phi$ be independent of $\theta$ is not
+decorative. A completely positive trace-preserving map is linear, so any \emph{fixed} noise
+channel preserves the trigonometric form and Theorem~\ref{thm:psr} continues to hold on
+noisy hardware. If the channel depends on the angle --- because the gate duration varies with
+$\theta$, or because calibration error is angle-dependent --- the coefficients $c,a,b$ become
+functions of $\theta$, the form is destroyed, and the estimator acquires a systematic bias
+that no number of shots removes. We measure both regimes below (Table~\ref{tab:psr}): the
+residual of the trigonometric fit is $6\times10^{-16}\Ha$ for a fixed channel and
+$9.3\times10^{-5}\Ha$ for a depolarizing strength proportional to $1+|\sin(\theta/2)|$, and
+the gradient error follows it.
+\end{remark}
+
+\subsubsection{The device model and the survival factor}
+
+\begin{definition}[Survival factor]\label{def:lambda}
+For a circuit with gate multiset $G$, gate error probabilities $p_{g}$, gate durations
+$t_{g}$ and coherence times $T_{1},T_{2}$,
+\[
+  \Lam(G)=\prod_{g\in G}(1-p_{g})\,
+          \exp\!\Big(-\frac{t_{g}}{T_{1}}-\frac{t_{g}}{T_{2}}\Big).
+\]
+\end{definition}
+
+\begin{proposition}[Range]\label{prop:lam-range}
+If $0\le p_{g}\le1$ and $t_{g}\ge0$ for every $g\in G$, and $T_{1},T_{2}>0$, then
+$\Lam(G)\in[0,1]$. \checkedby{\form{survival\_mem\_Icc}}
+\end{proposition}
+
+\begin{proof}
+Each factor is a product of $1-p_{g}\in[0,1]$ with
+$\exp(-t_{g}/T_{1}-t_{g}/T_{2})\in(0,1]$, the exponent being non-positive; hence each factor
+lies in $[0,1]$, and so does a finite product of such factors.
+\end{proof}
+
+\begin{proposition}[The hypotheses are necessary]\label{prop:lam-neg}
+If a single gate carries $p_{g}>1$ --- as a mis-parsed or mis-calibrated entry of a
+calibration file may --- then $\Lam(\{g\})<0$, and $\Lam$ is no longer a probability.
+\checkedby{\form{survival\_neg\_of\_error\_rate\_gt\_one}}
+\end{proposition}
+
+\begin{proof}
+$\Lam(\{g\})=(1-p_{g})\exp(\cdot)$ is the product of a negative number with a positive one.
+\end{proof}
+
+\begin{proposition}[Monotonicity in the gate set]\label{prop:lam-mono}
+Under the hypotheses of Proposition~\ref{prop:lam-range}, $G\subseteq G'$ implies
+$\Lam(G')\le\Lam(G)$: appending gates can only lower the survival factor.
+\checkedby{\form{survival\_antitone\_subset}}
+\end{proposition}
+
+\begin{proof}
+$\Lam(G')=\Lam(G)\prod_{g\in G'\setminus G}(1-p_{g})e^{-t_{g}/T_{1}-t_{g}/T_{2}}$. The second
+factor lies in $[0,1]$ by the argument of Proposition~\ref{prop:lam-range} and
+$\Lam(G)\ge0$, so $\Lam(G')\le\Lam(G)$.
+\end{proof}
+
+\subsubsection{What device awareness can buy}
+
+Global depolarizing noise of strength $1-\Lam$ maps a state $\rho$ to
+$\Lam\rho+(1-\Lam)\Id/N$. Writing $E=\tr[H\rho]$ for the ideal energy and
+$m=\tr[H]/N$ for the expectation in the maximally mixed state, the measured energy is
+\begin{equation}\label{eq:noisyE}
+  E_{\mathrm{noisy}}(\Lam)=\Lam E+(1-\Lam)m .
+\end{equation}
+
+\begin{theorem}[Exact bias]\label{thm:bias}
+For $\Lam\le1$, $\;|E_{\mathrm{noisy}}(\Lam)-E|=(1-\Lam)\,|m-E|$.
+\checkedby{\form{depolarizing\_bias}}
+\end{theorem}
+
+\begin{proof}
+From \eqref{eq:noisyE}, $E_{\mathrm{noisy}}(\Lam)-E=(1-\Lam)(m-E)$; take absolute values and
+use $1-\Lam\ge0$.
+\end{proof}
+
+\begin{corollary}[Antitonicity]\label{cor:bias-anti}
+If $\Lam_{1}\le\Lam_{2}\le1$ then
+$|E_{\mathrm{noisy}}(\Lam_{2})-E|\le|E_{\mathrm{noisy}}(\Lam_{1})-E|$: of two circuits
+preparing the same ideal state, the one with the larger survival factor has the smaller
+bias. \checkedby{\form{depolarizing\_bias\_antitone}}
+\end{corollary}
+
+\begin{proof}
+Immediate from Theorem~\ref{thm:bias}, since $1-\Lam_{2}\le1-\Lam_{1}$ and $|m-E|\ge0$.
+\end{proof}
+
+\begin{theorem}[Attainable gap]\label{thm:gap}
+For two circuits with survival factors $\Lam_{1},\Lam_{2}\le1$ preparing the same ideal
+state,
+\[
+  \Big|\,|E_{\mathrm{noisy}}(\Lam_{1})-E|-|E_{\mathrm{noisy}}(\Lam_{2})-E|\,\Big|
+   =|\Lam_{1}-\Lam_{2}|\cdot|m-E| .
+\]
+\checkedby{\form{depolarizing\_bias\_gap}}
+\end{theorem}
+
+\begin{proof}
+By Theorem~\ref{thm:bias} the two biases are $(1-\Lam_{1})|m-E|$ and $(1-\Lam_{2})|m-E|$;
+their difference is $(\Lam_{2}-\Lam_{1})|m-E|$, and the claim follows on taking absolute
+values.
+\end{proof}
+
+Theorem~\ref{thm:gap} is the design rule for device awareness, and it is quantitative. The
+benefit that any $\Lam$-penalty inside a search objective can possibly deliver is bounded by
+the \emph{spread} of $\Lam$ across the candidate circuits, multiplied by $|m-E|$. On a chip
+whose two-qubit links all carry the same error rate, every accurate candidate for a given
+molecule uses essentially the same number of two-qubit gates and hence has essentially the
+same $\Lam$: the spread is of order $10^{-3}$, and with $|m-E|\approx0.54\Ha$ for H$_2$ at $0.70\,$Å, a value inferred from the
+measured bias of Table~\ref{tab:shots} through Theorem~\ref{thm:bias}, the attainable gain is of order $10^{-3}\Ha$, which is below the run-to-run spread
+of a stochastic search. On a heterogeneous chip the same theorem is favourable: a layout that
+avoids a link with $p_{2}=0.10$ in favour of one with $p_{2}=0.002$ moves $\Lam$ by a large
+amount at no cost in ideal energy. This is why NeuroVQE places device knowledge in a
+deterministic layout stage rather than in the reward, and both halves of the prediction are
+confirmed in Tables~\ref{tab:lampen} and~\ref{tab:layout}.
+
+\subsubsection{The selection rule and the reward that implements it}
+
+Each candidate architecture is summarised by a triple of objectives
+$a=(a_{\mathrm{err}},a_{\mathrm{cost}},a_{\mathrm{noise}})\in\R^{3}$: the energy error, a
+hardware cost (two-qubit gate count and depth), and $1-\Lam$.
+
+\begin{definition}[Pareto domination]\label{def:pareto}
+$a$ dominates $b$, written $a\prec b$, when $a_{i}\le b_{i}$ for every component and
+$a_{i}<b_{i}$ for at least one.
+\end{definition}
+
+\begin{definition}[Accuracy-constrained domination]\label{def:cdom}
+Fix a threshold $t$ and call $a$ \emph{feasible} when $a_{\mathrm{err}}\le t$. Define
+$a\prec_{t}b$ by: if $a$ and $b$ are both feasible, $a\prec_{t}b$ iff $a\prec b$; if both are
+infeasible, $a\prec_{t}b$ iff $a_{\mathrm{err}}<b_{\mathrm{err}}$; if $a$ is feasible and $b$
+is not, $a\prec_{t}b$; and if $a$ is infeasible and $b$ is feasible, $a\not\prec_{t}b$.
+\end{definition}
+
+\begin{theorem}[$\prec_{t}$ is a strict partial order]\label{thm:cdom}
+For every threshold $t$, the relation $\prec_{t}$ is irreflexive and transitive.
+\checkedby{\form{constrainedDominates\_irrefl}, \form{constrainedDominates\_trans}}
+\end{theorem}
+
+\begin{proof}
+\emph{Irreflexivity.} If $a$ is feasible, $a\prec_{t}a$ would require $a\prec a$, hence
+$a_{i}<a_{i}$ for some $i$, which is false. If $a$ is infeasible it would require
+$a_{\mathrm{err}}<a_{\mathrm{err}}$, again false.
+
+\emph{Transitivity.} Assume $a\prec_{t}b$ and $b\prec_{t}c$ and distinguish cases by the
+feasibility of $a$, $b$, $c$. If $a$ is infeasible then $b$ is infeasible (an infeasible point
+dominates only infeasible ones), hence so is $c$, and the claim reduces to transitivity of
+$<$ on the error component. If $a$ is feasible and $c$ is not, $a\prec_{t}c$ holds by
+definition. If $a$ and $c$ are both feasible then $b$ is feasible as well, since a feasible
+$c$ cannot be dominated by an infeasible $b$; the claim then reduces to transitivity of
+Pareto domination, which holds because $\le$ is transitive in each component and a strict
+inequality in some component of $a\prec b$ is preserved by $b_{i}\le c_{i}$. The remaining
+case, $a$ infeasible and $c$ feasible, cannot occur by the previous sentence.
+\end{proof}
+
+Theorem~\ref{thm:cdom} is exactly the hypothesis under which non-dominated sorting is well
+defined. The next proposition says why the constraint is needed at all.
+
+\begin{proposition}[Plain domination preserves cheap inaccurate circuits]\label{prop:cheap}
+If $a_{\mathrm{cost}}<b_{\mathrm{cost}}$ then $b\not\prec a$, whatever the error of $a$. In
+particular the empty circuit, of zero cost and zero depth, is never dominated in the sense of
+Definition~\ref{def:pareto} and survives every generation of a plainly sorted population.
+\checkedby{\form{paretoDominates\_false\_of\_lt\_cost}}
+\end{proposition}
+
+\begin{proof}
+$b\prec a$ requires $b_{\mathrm{cost}}\le a_{\mathrm{cost}}$, contradicting
+$a_{\mathrm{cost}}<b_{\mathrm{cost}}$.
+\end{proof}
+
+The learner optimises a scalar reward, and we require it to induce precisely the preference
+of Definition~\ref{def:cdom}. For a feasibility bonus $B>0$, a cost weight $w>0$ and a
+threshold $t\ge0$, define
+\begin{equation}\label{eq:reward}
+  r(e,c)=\begin{cases} B-w\,c, & e\le t,\\[2pt] -e, & e>t.\end{cases}
+\end{equation}
+
+\begin{theorem}[The reward implements the constraint]\label{thm:reward}
+Let $t\ge0$ and $w>0$.
+\begin{enumerate}[label=(\alph*),leftmargin=2.2em]
+\item If $e_{1}\le t<e_{2}$ and $w\,c_{1}<B$ then $r(e_{2},c_{2})<r(e_{1},c_{1})$: every
+feasible circuit whose cost bonus is not exhausted beats every infeasible one.
+\item If $e_{1}\le t$ and $e_{2}\le t$ then $r(e_{1},c_{1})<r(e_{2},c_{2})$ iff
+$c_{2}<c_{1}$: among feasible circuits the reward is strictly decreasing in cost.
+\item If $e_{1}>t$ and $e_{2}>t$ then $r(e_{1},c_{1})<r(e_{2},c_{2})$ iff $e_{2}<e_{1}$:
+among infeasible circuits the reward is strictly decreasing in error.
+\end{enumerate}
+\checkedby{\form{reward\_feasible\_beats\_infeasible}, \form{reward\_feasible\_ranks\_by\_cost},
+\form{reward\_infeasible\_ranks\_by\_error}}
+\end{theorem}
+
+\begin{proof}
+(a) $r(e_{1},c_{1})=B-wc_{1}>0$ by hypothesis, whereas $r(e_{2},c_{2})=-e_{2}<-t\le0$.
+(b) $B-wc_{1}<B-wc_{2}\iff wc_{2}<wc_{1}\iff c_{2}<c_{1}$, since $w>0$.
+(c) $-e_{1}<-e_{2}\iff e_{2}<e_{1}$.
+\end{proof}
+
+Parts (a)--(c) say that maximising \eqref{eq:reward} is the same thing as preferring under
+$\prec_{t}$ on the pair (error, cost): accuracy is a constraint, cost is the objective inside
+the feasible set, and an infeasible circuit is guided back towards feasibility by its error
+alone. A noise term $-\lambda\,(1-\Lam)$ may be added to the feasible branch without
+disturbing (a) provided $w\,c+\lambda(1-\Lam)<B$, since the argument of (a) uses only the
+positivity of the feasible branch.
+
+\subsubsection{Expressibility and the Haar reference}
+
+Expressibility is measured by comparing the distribution of fidelities
+$F=|\langle\psi(\boldsymbol{\theta})|\psi(\boldsymbol{\theta}')\rangle|^{2}$, for
+$\boldsymbol{\theta},\boldsymbol{\theta}'$ drawn independently and uniformly, with the
+fidelity distribution of Haar-random states\cite{sim2019}.
+
+\begin{theorem}[Haar fidelity density]\label{thm:haar}
+For $N\ge2$ the function $P_{\mathrm{Haar}}(F)=(N-1)(1-F)^{N-2}$ is a probability density on
+$[0,1]$: it is non-negative and $\int_{0}^{1}P_{\mathrm{Haar}}(F)\,dF=1$.
+\checkedby{\form{haar\_density\_normalized}}
+\end{theorem}
+
+\begin{proof}
+Non-negativity is clear on $[0,1]$. Substituting $u=1-F$,
+$\int_{0}^{1}(1-F)^{N-2}dF=\int_{0}^{1}u^{N-2}du=1/(N-1)$, and multiplying by the prefactor
+$N-1$ gives $1$.
+\end{proof}
+
+\begin{theorem}[Bin probability]\label{thm:bin}
+For $0\le \ell\le h\le1$,
+$\int_{\ell}^{h}P_{\mathrm{Haar}}(F)\,dF=(1-\ell)^{N-1}-(1-h)^{N-1}$.
+\checkedby{\form{haar\_bin\_probability}}
+\end{theorem}
+
+\begin{proof}
+$F\mapsto-(1-F)^{N-1}$ has derivative $(N-1)(1-F)^{N-2}=P_{\mathrm{Haar}}(F)$, so by the
+fundamental theorem of calculus the integral equals
+$[-(1-F)^{N-1}]_{\ell}^{h}=(1-\ell)^{N-1}-(1-h)^{N-1}$.
+\end{proof}
+
+Theorem~\ref{thm:bin} is used in closed form by the histogram estimator rather than by
+differencing a numerically evaluated cumulative distribution: for $N=16$ the reference
+probability of the bins near $F=1$ is of order $10^{-18}$, and differencing loses all its
+significant digits.
+
+\begin{definition}[Expressibility objective]\label{def:expr}
+For a circuit $G$ let $\hat{P}_{G}$ be the histogram of sampled fidelities and set
+$\mathcal{D}(G)=D_{\mathrm{KL}}\!\left(\hat{P}_{G}\,\|\,P_{\mathrm{Haar}}\right)\ge0$. The
+circuit is the more expressive the smaller $\mathcal{D}(G)$ is, and the search objective is
+$\mathcal{D}(G)$ itself, to be minimised.
+\end{definition}
+
+\begin{lemma}[Orientation]\label{lem:orient}
+The map $\mathcal{D}\mapsto1-\mathcal{D}$ is strictly decreasing. Consequently minimising
+$1-\mathcal{D}$ maximises the divergence from Haar-random behaviour, and it is
+$\mathcal{D}$, and not its complement, that must be minimised in
+Definition~\ref{def:expr}. \checkedby{\form{exprDeficit\_strictAnti}}
+\end{lemma}
+
+\begin{proof}
+If $\mathcal{D}_{1}<\mathcal{D}_{2}$ then $1-\mathcal{D}_{2}<1-\mathcal{D}_{1}$.
+\end{proof}
+
+\subsubsection{Budget, reachability and sample complexity}
+
+\begin{proposition}[Size of the search space]\label{prop:count}
+The number of architectures of exactly $D$ blocks over a pool $\mathcal{A}$ is
+$|\mathcal{A}|^{D}$. For the pool of sixteen blocks used here and $D=6$ this is
+$16^{6}=16{,}777{,}216$. \checkedby{\form{card\_action\_sequences}}
+\end{proposition}
+
+\begin{proof}
+An architecture is a function $\{1,\dots,D\}\to\mathcal{A}$, and the set of such functions
+has cardinality $|\mathcal{A}|^{D}$.
+\end{proof}
+
+\begin{proposition}[Accuracy floor at a fixed budget]\label{prop:floor}
+Let $S$ be a finite non-empty set of architectures and $\mathcal{E}\colon S\to\R$ the best
+energy each attains. If $\mathcal{E}(G)\neq E_{0}$ for every $G\in S$, then
+$\varepsilon:=\min_{G\in S}|\mathcal{E}(G)-E_{0}|>0$ and no accuracy target below
+$\varepsilon$ is attainable within $S$.
+\checkedby{\form{accuracy\_floor\_of\_finite\_horizon}}
+\end{proposition}
+
+\begin{proof}
+The set $\{|\mathcal{E}(G)-E_{0}|:G\in S\}$ is a finite non-empty set of strictly positive
+reals, so its minimum exists and is strictly positive.
+\end{proof}
+
+Proposition~\ref{prop:floor} is the reason NeuroVQE does not assume that the target is
+reachable within a fixed budget: at a fixed depth budget the candidate set is finite, and
+universality of the gate set says nothing about a finite subfamily. What the schedule can
+guarantee instead is monotonicity.
+
+\begin{theorem}[Monotonicity in the budget]\label{thm:mono}
+Let $\mathcal{E}$ be as above and define the attainable error of a finite non-empty candidate
+set $S$ by $\varepsilon^{*}(S)=\min_{G\in S}|\mathcal{E}(G)-E_{0}|$. If $S\subseteq T$ then
+$\varepsilon^{*}(T)\le\varepsilon^{*}(S)$.
+\checkedby{\form{attainable\_error\_antitone}}
+\end{theorem}
+
+\begin{proof}
+The minimum over a superset is taken over a larger collection of the same non-negative
+numbers, hence is no larger.
+\end{proof}
+
+\begin{corollary}[Targets persist]\label{cor:persist}
+If $\varepsilon^{*}(S)\le t$ and $S\subseteq T$ then $\varepsilon^{*}(T)\le t$: a curriculum
+that only ever enlarges the search space can never lose an accuracy target it has already
+met. \checkedby{\form{target\_persists}}
+\end{corollary}
+
+\begin{proof}
+Combine Theorem~\ref{thm:mono} with $\varepsilon^{*}(S)\le t$.
+\end{proof}
+
+The curriculum therefore escalates the budget --- longer circuits, a larger pool --- instead
+of assuming reachability, and Corollary~\ref{cor:persist} guarantees that the escalation is
+safe. It remains to say how many episodes each level needs. Let the reward of the learner
+take values in an interval of length $b$ (here $b=R_{\mathrm{success}}+R_{\mathrm{fail}}$),
+and let $\hat{R}_{N}$ be the empirical mean of $N$ independent episodes. Hoeffding's
+inequality\cite{hoeffding1963} states
+\begin{equation}\label{eq:hoeff}
+  \Pr\big(|\hat{R}_{N}-\mathbb{E}[R]|\ge\varepsilon\big)
+    \le2\exp\!\Big(-\frac{2N\varepsilon^{2}}{b^{2}}\Big).
+\end{equation}
+The factor $b^{2}$ is not optional: for a reward of range $20$ and $\varepsilon=1$, the
+bound without it evaluates to $2e^{-2}<1$ while the left-hand side of \eqref{eq:hoeff} can
+equal $1$, as the two-point reward on $\{-10,+10\}$ shows.
+
+\begin{theorem}[Episodes per level]\label{thm:episodes}
+Let $b,\varepsilon>0$ and $\delta>0$. If
+$N\ge\dfrac{b^{2}}{2\varepsilon^{2}}\log\dfrac{2}{\delta}$ then
+$2\exp(-2N\varepsilon^{2}/b^{2})\le\delta$; with \eqref{eq:hoeff}, $N$ episodes then suffice
+for an $\varepsilon$-accurate estimate of the mean reward at confidence $1-\delta$.
+\checkedby{\form{hoeffding\_episodes\_suffice}}
+\end{theorem}
+
+\begin{proof}
+Multiplying the hypothesis by $2\varepsilon^{2}/b^{2}>0$ gives
+$\log(2/\delta)\le2N\varepsilon^{2}/b^{2}$, i.e.
+$-2N\varepsilon^{2}/b^{2}\le\log(\delta/2)$. The exponential is increasing, so
+$\exp(-2N\varepsilon^{2}/b^{2})\le\delta/2$; multiply by $2$.
+\end{proof}
+
+\begin{lemma}[Curriculum sum]\label{lem:geom}
+For thresholds $\varepsilon_{c}=\eta^{c}\varepsilon_{0}$ with $0<\eta<1$ and
+$\varepsilon_{0}\neq0$,
+\[
+  \sum_{c=1}^{C}\varepsilon_{c}^{-2}
+   =\varepsilon_{C}^{-2}\,\frac{1-\eta^{2C}}{1-\eta^{2}} .
+\]
+\checkedby{\form{curriculum\_geometric\_sum}}
+\end{lemma}
+
+\begin{proof}
+$\varepsilon_{c}^{-2}=\eta^{-2c}\varepsilon_{0}^{-2}$, so the sum is the geometric series
+$\varepsilon_{0}^{-2}\sum_{c=1}^{C}(\eta^{-2})^{c}
+ =\varepsilon_{0}^{-2}\eta^{-2C}\,(1-\eta^{2C})/(1-\eta^{2})$, and
+$\varepsilon_{0}^{-2}\eta^{-2C}=\varepsilon_{C}^{-2}$.
+\end{proof}
+
+\begin{corollary}[Total episode budget]\label{cor:budget}
+A curriculum of $C$ levels with geometric thresholds needs, by Theorem~\ref{thm:episodes} and
+Lemma~\ref{lem:geom}, at most
+$\frac{b^{2}}{2}\log\frac{2}{\delta}\,\varepsilon_{C}^{-2}\,(1-\eta^{2C})/(1-\eta^{2})$
+episodes in total. For $b=2$, $\eta=\tfrac12$, $\varepsilon_{0}=0.4$, $C=5$ and
+$\delta=0.05$ the bound is $62{,}895$ episodes, or $62{,}898$ when each level is rounded up to
+a whole number of episodes. The dependence on $b^{2}$ is the reason the reward of
+\eqref{eq:reward} is kept on as small a range as the problem allows: rescaling the reward to
+unit range divides the bill by $b^{2}$.
+\end{corollary}
+
+\subsubsection{Amortisation: when an automated designer pays for itself}
+
+\begin{theorem}[Crossover]\label{thm:amort}
+Let the workflow cost $c_{\mathrm{search}}$ once, plus $c_{\mathrm{transfer}}$ per geometry,
+against a baseline of $c_{\mathrm{base}}$ per geometry, and suppose
+$c_{\mathrm{transfer}}<c_{\mathrm{base}}$. Then, for $m$ geometries,
+\[
+  c_{\mathrm{search}}+m\,c_{\mathrm{transfer}}<m\,c_{\mathrm{base}}
+  \iff
+  m>\frac{c_{\mathrm{search}}}{c_{\mathrm{base}}-c_{\mathrm{transfer}}} .
+\]
+\checkedby{\form{amortised\_crossover}}
+\end{theorem}
+
+\begin{proof}
+The inequality on the left is equivalent to
+$c_{\mathrm{search}}<m(c_{\mathrm{base}}-c_{\mathrm{transfer}})$, and division by the
+positive number $c_{\mathrm{base}}-c_{\mathrm{transfer}}$ preserves it.
+\end{proof}
+
+Theorem~\ref{thm:amort} fixes the unit in which an automated designer must be priced. A
+comparison at one geometry is not informative, because it charges the whole of
+$c_{\mathrm{search}}$ to a single point; what decides the matter is the crossover count, and
+we report it for every pair of arms in Table~\ref{tab:curve}.
+
+\subsection{Validation of the instrument}
+
+Before any claim about the method, the simulator was checked against established
+quantum chemistry (Table~\ref{tab:valid}). The Hartree--Fock expectation value of the qubit
+Hamiltonian agrees with the PySCF restricted Hartree--Fock energy to $8.9\times10^{-16}\Ha$
+and its lowest eigenvalue with the PySCF full configuration-interaction energy to
+$2.4\times10^{-15}\Ha$, at the worst of the twenty-seven geometries. The density-matrix and
+statevector paths agree to $3\times10^{-18}$ in the noiseless limit, the noisy density matrix
+keeps unit trace to $2.2\times10^{-16}$, and the survival factor lies in $[0,1]$ and
+decreases with depth as Propositions~\ref{prop:lam-range} and~\ref{prop:lam-mono} require.
+
+\begin{table}[htbp]
+\centering
+\caption{\textbf{Validation of the simulator.} Worst case over the twenty-seven bond lengths
+from $0.40$ to $3.00\,$Å.}
+\label{tab:valid}
+\small
+\begin{tabular}{@{}lr@{}}
+\toprule
+Check & Result\\
+\midrule
+$\langle\mathrm{HF}|H|\mathrm{HF}\rangle$ against PySCF RHF & $8.88\times10^{-16}\Ha$\\
+Lowest eigenvalue of $H$ against PySCF FCI & $2.44\times10^{-15}\Ha$\\
+UCCSD (one double excitation) against FCI & $3.1\times10^{-6}\Ha$ (48 CNOT, depth 72)\\
+Noiseless density matrix against statevector & $2.99\times10^{-18}$ (max entrywise)\\
+Trace of the noisy density matrix & $1\pm2.22\times10^{-16}$\\
+$\Lam(G)\in[0,1]$ and decreasing over 1--8 layers & true, true\\
+Parameter shift against finite differences & $8.28\times10^{-12}\Ha$ (max component)\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{The parameter-shift rule and its scope, measured}
+
+Theorem~\ref{thm:psr} and Remark~\ref{rem:scope} were tested on a two-layer
+hardware-efficient ansatz with twenty-four parameters at $0.70\,$Å under depolarizing plus
+amplitude and phase damping (Table~\ref{tab:psr}). With a channel independent of the angle
+the shift rule reproduces the exact derivative to $2.6\times10^{-12}\Ha$ and the residual of
+the fit to $c+a\cos\theta+b\sin\theta$ is at the level of floating-point round-off, as
+Lemma~\ref{lem:trig} predicts. With a depolarizing strength proportional to
+$1+|\sin(\theta/2)|$ the trigonometric form is destroyed at the level of
+$9.3\times10^{-5}\Ha$ and the gradient error follows it exactly. This bias is about six per
+cent of chemical accuracy and is systematic: it does not shrink with the number of shots.
+
+\begin{table}[htbp]
+\centering
+\caption{\textbf{Exactness and scope of the parameter-shift rule.} Two-layer
+hardware-efficient ansatz, 24 parameters, $r=0.70\,$Å.}
+\label{tab:psr}
+\small
+\begin{tabular}{@{}lrr@{}}
+\toprule
+Noise channel & $\max|\text{shift rule}-\text{exact}|$ & max residual of the trigonometric fit\\
+\midrule
+Independent of $\theta$ & $2.59\times10^{-12}\Ha$ & $6.11\times10^{-16}\Ha$\\
+Strength $\propto 1+|\sin(\theta/2)|$ & $9.2\times10^{-5}\Ha$ & $9.27\times10^{-5}\Ha$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Architecture search at matched budget}
+
+Four search methods and eleven fixed ansätze were compared at eight bond lengths under one
+protocol: 132 circuit evaluations per search run with three inner restarts, twenty seeds per
+method and geometry, ten seeds per fixed ansatz, success being an absolute energy error at
+most $1.6\mHa$ (Table~\ref{tab:search}; significance tests in Table~\ref{tab:sig}). Four
+findings stand out.
+
+First, the search does find shallow circuits without being told anything about chemistry:
+three CNOT gates at depth five, against forty-eight CNOT gates at depth seventy-two for
+UCCSD at the same accuracy, a factor of sixteen in two-qubit gate count.
+
+Second, a well-restarted hardware-efficient ansatz is a strong baseline at a single
+geometry. At thirty restarts \form{hea-1} succeeds in 80/80 runs, which no search arm
+improves upon per geometry; at one restart the same ansatz succeeds in 0/80. A
+hardware-efficient baseline quoted without its restart budget is therefore not a baseline at
+all, and this observation is what motivates the full-curve accounting below.
+
+Third, the selection rule matters, exactly as Proposition~\ref{prop:cheap} predicts. Plain
+three-objective Pareto domination succeeds in 104/160 runs against 125/160 for
+accuracy-constrained domination (Fisher exact $p=0.013$), because a cheap inaccurate circuit
+is never dominated and occupies the population indefinitely.
+
+Fourth, a two-stage evolutionary-to-reinforcement-learning arrangement does not beat its own
+components at this scale: 129/160 for the hybrid against 160/160 for the learner alone
+($p=1.9\times10^{-10}$) and 125/160 for the evolutionary component ($p=0.679$). NeuroVQE
+accordingly ships a single learner, and the reward of \eqref{eq:reward} is what makes that
+single learner competitive in circuit cost as well as in success rate.
+
+\begin{table}[htbp]
+\centering
+\caption{\textbf{Search comparison at matched budget.} Eight geometries; twenty seeds per
+search method and geometry, ten per fixed ansatz. \form{hea-$L$-$R$} denotes the
+hardware-efficient ansatz with $L$ layers and $R$ restarts. Confidence intervals are
+Clopper--Pearson at 95 per cent; medians are over successful runs.}
+\label{tab:search}
+\footnotesize
+\begin{tabular}{@{}lrlrrr@{}}
+\toprule
+Method & Successes & 95\% CI & Median CNOT & Median depth & Median energy evals.\\
+\midrule
+\form{random} & 149/160 & [0.880, 0.965] & 4 & 6 & 29{,}966\\
+\form{rl} & 160/160 & [0.977, 1.000] & 4 & 6 & 64{,}541\\
+\form{ga} & 125/160 & [0.709, 0.843] & 3 & 5 & 36{,}753\\
+\form{ga-plain-pareto} & 104/160 & [0.571, 0.724] & 3 & 4 & 28{,}968\\
+\form{hybrid} & 129/160 & [0.736, 0.864] & 3 & 5 & 41{,}262\\
+\form{hea-1-1} & 0/80 & [0.000, 0.045] & --- & --- & 33\\
+\form{hea-1-3} & 50/80 & [0.510, 0.731] & 3 & 7 & 1{,}568\\
+\form{hea-1-10} & 74/80 & [0.844, 0.972] & 3 & 7 & 7{,}359\\
+\form{hea-1-30} & 80/80 & [0.955, 1.000] & 3 & 7 & 23{,}397\\
+\form{hea-2-3} & 53/80 & [0.548, 0.764] & 6 & 11 & 3{,}969\\
+\form{hea-2-30} & 80/80 & [0.955, 1.000] & 6 & 11 & 62{,}156\\
+\form{hea-3-3} & 77/80 & [0.894, 0.992] & 9 & 15 & 9{,}652\\
+\form{hea-3-30} & 80/80 & [0.955, 1.000] & 9 & 15 & 153{,}725\\
+\form{uccsd} & 80/80 & [0.955, 1.000] & 48 & 72 & 2{,}001\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{\textbf{Head-to-head significance tests} (Fisher exact, two-sided).}
+\label{tab:sig}
+\small
+\begin{tabular}{@{}llr@{}}
+\toprule
+Comparison & Successes & $p$\\
+\midrule
+\form{rl} against \form{ga} & 160/160 vs 125/160 & $7.2\times10^{-12}$\\
+\form{rl} against \form{hybrid} & 160/160 vs 129/160 & $1.9\times10^{-10}$\\
+\form{hybrid} against \form{ga} & 129/160 vs 125/160 & $0.679$\\
+\form{ga} against \form{ga-plain-pareto} & 125/160 vs 104/160 & $0.013$\\
+\form{hybrid} against \form{random} & 129/160 vs 149/160 & $0.00142$\\
+\form{rl} against \form{random} & 160/160 vs 149/160 & $0.000818$\\
+\form{rl} against \form{hea-1-30} & 160/160 vs 80/80 & $1$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Transfer along the potential-energy curve}
+
+The search was run independently at all twenty-seven geometries with five seeds each; 122 of
+the 135 runs reached chemical accuracy. The architecture discovered at $0.70\,$Å ---
+\form{ry-3} $\cdot$ \form{rx-all} $\cdot$ \form{ry-1} $\cdot$ \form{cx-ladder-rev} $\cdot$ \form{ry-3},
+three CNOT gates at depth five --- was then frozen and only its parameters re-optimised at
+every other geometry (Table~\ref{tab:sweep}). It reaches chemical accuracy at 7 of the 27
+geometries with five restarts and at \emph{27 of 27} with fifty.
+
+This settles an ambiguity that a per-geometry protocol cannot resolve. The failures observed
+at a small restart budget are failures of the \emph{optimiser}, not of the ansatz: the
+three-CNOT architecture represents the ground state to $10^{-12}\Ha$ everywhere on the curve
+from $0.40$ to $3.00\,$Å, and what fails is the search for its parameters. The remedy is a
+better initial guess rather than a larger architecture, which is why the workflow warm-starts
+each geometry from its predecessor.
+
+\begin{table}[htbp]
+\centering
+\caption{\textbf{Bond-length sweep and architecture transfer} (selected geometries; five
+seeds per geometry). The transferred architecture is the one discovered at $0.70\,$Å.}
+\label{tab:sweep}
+\small
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+$r$ (Å) & Successes & Best error (Ha) & CNOT of best & Transfer, 5 restarts & Transfer, 50 restarts\\
+\midrule
+0.40 & 5/5 & $4.8\times10^{-14}$ & 3 & $2.2\times10^{-13}$ & $2.2\times10^{-13}$\\
+0.70 & 3/5 & $4.2\times10^{-12}$ & 3 & $4.3\times10^{-12}$ & $6.4\times10^{-14}$\\
+0.90 & 5/5 & $2.0\times10^{-15}$ & 8 & $4.4\times10^{-1}$ & $1.0\times10^{-12}$\\
+1.20 & 5/5 & $6.7\times10^{-16}$ & 8 & $2.3\times10^{-1}$ & $4.5\times10^{-12}$\\
+2.00 & 4/5 & $-6.7\times10^{-16}$ & 7 & $2.4\times10^{-2}$ & $6.2\times10^{-12}$\\
+3.00 & 5/5 & $7.2\times10^{-13}$ & 3 & $7.0\times10^{-4}$ & $3.3\times10^{-12}$\\
+\midrule
+\multicolumn{2}{@{}l}{Whole curve} & \multicolumn{4}{l}{122/135 search runs succeed; transfer 7/27 at
+5 restarts, 27/27 at 50}\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{The survival factor as a surrogate, and where device knowledge pays}
+
+Over 300 random circuits of mean four CNOT gates, $\Lam(G)$ correlates with the simulated
+fidelity at Pearson $0.950$ and Spearman $0.967$ and was a \emph{lower} bound on it in 300
+cases out of 300, with a mean gap of $0.038$ and a worst gap of $0.134$. As a cheap and
+conservative proxy it is therefore sound.
+
+Whether it can change a decision is a different question, and Theorem~\ref{thm:gap} answers
+it in advance. On the uniform device of the Methods every accurate candidate uses three CNOT
+gates and hence has almost the same survival factor, so a $\Lam$ penalty inside the search
+reward has nothing to choose between: the median noisy energy error moves from $0.0425$ to
+$0.0419\Ha$ (Table~\ref{tab:lampen}), a change of $6\times10^{-4}\Ha$, which is what
+$|\Lam_{1}-\Lam_{2}|\cdot|m-E|\approx0.002\times0.54\Ha$ predicts.
+
+On the heterogeneous ring of the Methods, whose worst and best links differ by a factor of
+fifty in error rate, the same theorem is favourable, and the layout stage exploits it
+(Table~\ref{tab:layout}). Pooled over 120 runs the median noisy energy error falls from
+$0.1002$ to $0.0508\Ha$ and the number of runs using the badly calibrated link falls from
+110 to 0, with 120 paired wins and no losses (sign test $p=1.5\times10^{-36}$). The
+relabelling is verified numerically to leave the ideal energy unchanged, so the improvement
+costs no quantum time whatever.
+
+The comparison between the two ways of using the same calibration data is instructive and is
+reported although it is unfavourable to the more elaborate one: putting the data into the
+search reward (\form{aware}) gives a median noisy error of $0.1013\Ha$ against $0.0889\Ha$
+for a device-agnostic cost (\form{agnostic}) at the same budget --- that is, no improvement
+once run-to-run spread is taken into account --- whereas putting it into the deterministic
+layout stage improves every single arm. The cheap and reliable place for device knowledge is
+the layout.
+
+\begin{table}[htbp]
+\centering
+\caption{\textbf{Effect of a $\Lam$ penalty inside the reward on a homogeneous device.}
+Forty runs per arm.}
+\label{tab:lampen}
+\small
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Search & Ideal-energy successes & Median CNOT & Median $\Lam$ & Median noisy error (Ha)\\
+\midrule
+Without the $\Lam$ penalty & 31/40 & 3 & 0.921 & 0.0425\\
+With the $\Lam$ penalty & 34/40 & 3 & 0.919 & 0.0419\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{\textbf{Calibration-driven layout on a heterogeneous chip.} Four-qubit ring with
+two-qubit error rates $0.02$, $0.10$, $0.02$, $0.002$ on the links $(0,1)$, $(1,2)$, $(2,3)$,
+$(0,3)$. Wins/losses and the sign test are paired over runs.}
+\label{tab:layout}
+\footnotesize
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+Arm & Runs & Default layout (Ha) & $\Lam$-optimal (Ha) & Bad-link uses & Wins/losses & Sign test\\
+\midrule
+\form{hea-line} & 40 & 0.0976 & 0.0406 & $40\to0$ & 40/0 & $1.8\times10^{-12}$\\
+\form{agnostic} & 40 & 0.0889 & 0.0556 & $33\to0$ & 40/0 & $1.8\times10^{-12}$\\
+\form{aware} & 40 & 0.1013 & 0.0621 & $37\to0$ & 40/0 & $1.8\times10^{-12}$\\
+All arms pooled & 120 & 0.1002 & 0.0508 & $110\to0$ & 120/0 & $1.5\times10^{-36}$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Expressibility}
+
+The divergence $\mathcal{D}$ of Definition~\ref{def:expr} was estimated for eight circuits
+from 20{,}000 sampled parameter pairs in 75 bins, with the Haar reference evaluated in the
+closed form of Theorem~\ref{thm:bin} (Table~\ref{tab:expr}). The ordering is the expected
+one: a single layer of $R_{y}$ rotations, which prepares only real product states, is
+farthest from Haar ($\mathcal{D}=0.68$), and the three-layer hardware-efficient ansatz is
+closest ($\mathcal{D}=8.3\times10^{-4}$). The discovered three-CNOT circuit is deliberately
+far from Haar-random ($\mathcal{D}=0.27$): expressibility is not the goal, accuracy at low
+cost is, and a circuit specialised to one molecule has no reason to explore the whole Hilbert
+space.
+
+The estimator itself must be used with care. For one fixed circuit (\form{hea-3}) the
+estimate falls by a factor of $128$ between 200 and 50{,}000 sampled pairs
+(Table~\ref{tab:expr}, lower panel), so expressibility figures obtained at different sample
+budgets are not comparable; all values quoted here use the same budget.
+
+\begin{table}[htbp]
+\centering
+\caption{\textbf{Expressibility.} Upper panel: divergence from the Haar fidelity
+distribution, 20{,}000 sampled pairs, 75 bins. Lower panel: dependence of the estimate on the
+sample budget for one fixed circuit.}
+\label{tab:expr}
+\small
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Circuit & CNOT & Parameters & $\mathcal{D}$ (KL to Haar)\\
+\midrule
+\form{single-ry-layer} & 0 & 4 & 0.6798\\
+\form{hea-1} & 3 & 16 & 0.01632\\
+\form{hea-2} & 6 & 24 & 0.00163\\
+\form{hea-3} & 9 & 32 & 0.0008342\\
+\form{hea-4} & 12 & 40 & 0.0009782\\
+\form{hea-6} & 18 & 56 & 0.001122\\
+\form{discovered-3cnot} & 3 & 8 & 0.2739\\
+\bottomrule
+\end{tabular}
+
+\vspace{6pt}
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Sampled pairs & 200 & 1{,}000 & 5{,}000 & 20{,}000 & 50{,}000\\
+\midrule
+$\mathcal{D}$ for \form{hea-3} & 0.05575 & 0.01318 & 0.004691 & 0.0009322 & 0.0004343\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Measurement cost and bias under noise}
+
+Each ansatz was taken at its optimal parameters at $0.70\,$Å; shots were allocated across the
+Pauli terms in proportion to $|c_{i}|\sigma_{i}$ for a target standard error of $1.6\mHa$,
+and the empirical standard error was measured over 300 simulated measurement rounds
+(Table~\ref{tab:shots}). The shot cost is essentially the same for every ansatz, near
+$4.8\times10^{4}$, as it must be: it is a property of the Hamiltonian and of the optimal
+state, not of the circuit that prepares it. The noise bias, by contrast, differs by more than
+an order of magnitude --- $+0.728\Ha$ for UCCSD with forty-eight CNOT gates against
+$+0.043\Ha$ for a three-CNOT circuit --- and this is the quantitative case for shallow
+circuits.
+
+It must be said plainly that both exceed chemical accuracy. Under this noise model
+unmitigated VQE misses the target whatever the shot budget; shallow circuits merely miss it
+by a factor of seventeen less. Error mitigation, priced with its own overhead, is a necessary
+part of any practical pipeline.
+
+\begin{table}[htbp]
+\centering
+\caption{\textbf{Measurement cost and noise bias} at $r=0.70\,$Å.}
+\label{tab:shots}
+\small
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Ansatz & CNOT & Depth & Shots for $1.6\mHa$ s.e. & Empirical s.e. (Ha) & Noise bias (Ha)\\
+\midrule
+\form{discovered-3cnot} & 3 & 5 & 47{,}894 & $1.63\times10^{-3}$ & $+0.0613$\\
+\form{hea-1} & 3 & 7 & 47{,}894 & $1.66\times10^{-3}$ & $+0.0425$\\
+\form{hea-3} & 9 & 15 & 47{,}899 & $1.49\times10^{-3}$ & $+0.1794$\\
+\form{uccsd} & 48 & 72 & 47{,}382 & $1.75\times10^{-3}$ & $+0.7283$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{The accuracy-constrained reward}
+
+Theorem~\ref{thm:reward} was tested against the natural scalar alternative, a weighted sum of
+error and cost, with an identical policy, search space and budget over eight geometries and
+twenty seeds (Table~\ref{tab:reward}). Both rewards reach chemical accuracy in every one of
+the 160 runs, so the comparison is purely one of circuit cost; the constrained reward returns
+a median of three CNOT gates against four, and paired over the 160 (geometry, seed) pairs it
+gives strictly fewer CNOT gates in 63 pairs and strictly more in 34 (two-sided sign test
+$p=0.0042$). Moving the accuracy requirement out of the weights of the objective and into its
+structure therefore buys a cheaper circuit at no cost in reliability and no extra budget.
+
+\begin{table}[htbp]
+\centering
+\caption{\textbf{Accuracy-constrained against scalar reward.} Eight geometries, twenty seeds,
+132 circuit evaluations per run.}
+\label{tab:reward}
+\small
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Reward & Successes & Median CNOT & Mean CNOT & Median depth\\
+\midrule
+Scalar ($\text{error}+10^{-5}\cdot\text{cost}$) & 160/160 & 4.0 & 3.85 & 7.0\\
+Accuracy-constrained, Eq.~\eqref{eq:reward} & 160/160 & 3.0 & 3.24 & 6.0\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{The cost of a whole potential-energy curve}
+
+All arms sweep the same twenty-seven geometries in the same order, walking outwards from
+$0.70\,$Å, and every arm is charged in energy evaluations; arms that use the method are
+additionally charged the full cost of their own architecture search at the reference
+geometry. Warm arms pay thirty restarts once and thereafter re-optimise each geometry from
+its predecessor (Table~\ref{tab:curve}).
+
+Two conclusions follow, and they point in opposite directions. First, continuation is worth
+more than anything the search does: the same hand-designed ansatz goes from 26/27 geometries
+at $605{,}253$ energy evaluations, run cold with thirty restarts at each point, to 27/27 at
+$32{,}472$ when warm-started --- a factor of nineteen, and an independent confirmation that
+the per-geometry failures are optimiser failures. Second, once the inner loop of the search
+is made cheap --- one restart during the search, full effort only on the winner --- the
+complete workflow becomes the least expensive arm that succeeds everywhere: 27/27 geometries
+for $13{,}053$ energy evaluations \emph{including its own search}, against $32{,}472$ for the
+warm-started hand-designed ansatz. By Theorem~\ref{thm:amort} the crossover is then
+$6.3$ geometries, so on any curve of more than seven points the designer pays for itself.
+
+The caveat is equally quantitative: with the expensive inner loop the crossover against the
+same baseline is $518$ geometries, so the cheap inner loop is not an implementation detail
+but a condition for the method to be worth using.
+
+\begin{table}[htbp]
+\centering
+\caption{\textbf{Cost of a whole potential-energy curve} (27 geometries) and crossover counts
+from Theorem~\ref{thm:amort}. Costs are energy evaluations.}
+\label{tab:curve}
+\scriptsize
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Arm & Geometries at chemical accuracy & Sweep cost & Search cost & Total\\
+\midrule
+\form{hea-cold-1} & 0/27 & 891 & 0 & 891\\
+\form{hea-cold-5} & 21/27 & 88{,}011 & 0 & 88{,}011\\
+\form{hea-cold-30} & 26/27 & 605{,}253 & 0 & 605{,}253\\
+\form{hea-warm} & 27/27 & 32{,}472 & 0 & 32{,}472\\
+\form{neurovqe-cold-5} & 16/27 & 50{,}876 & 236{,}559 & 287{,}435\\
+\form{neurovqe-warm} & 27/27 & 20{,}148 & 236{,}559 & 256{,}707\\
+\form{neurovqe-warm-cheap-search} & \textbf{27/27} & 7{,}124 & 5{,}929 & \textbf{13{,}053}\\
+\bottomrule
+\end{tabular}
+
+\vspace{6pt}
+\begin{tabular}{@{}llrrrr@{}}
+\toprule
+Workflow & Baseline & Baseline/geom. & Transfer/geom. & Search & Crossover\\
+\midrule
+\form{neurovqe-warm} & \form{hea-cold-30} (26/27) & 22{,}417 & 746 & 236{,}559 & 10.9\\
+\form{neurovqe-warm} & \form{hea-warm} (27/27) & 1{,}203 & 746 & 236{,}559 & 518.3\\
+\form{neurovqe-warm-cheap-search} & \form{hea-cold-30} (26/27) & 22{,}417 & 264 & 5{,}929 & 0.3\\
+\form{neurovqe-warm-cheap-search} & \form{hea-warm} (27/27) & 1{,}203 & 264 & 5{,}929 & \textbf{6.3}\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Discussion}
+
+The three questions posed in the Introduction can now be answered, and the answers are not
+uniformly favourable to automation --- which is the point of measuring them.
+
+\emph{Is an automated designer worth its cost?} Only when it is priced correctly and its
+inner loop is cheap. Charged per geometry against a well-restarted hand-designed ansatz, it
+is not: the baseline succeeds in 80/80 runs at $23{,}397$ energy evaluations and no search
+arm improves on that at one point of the curve. Charged per curve, with a cheap inner loop
+during the search and full effort only on the winner, it is: $13{,}053$ energy evaluations
+for 27/27 geometries against $32{,}472$ for the best baseline that also succeeds everywhere,
+with a crossover of $6.3$ geometries (Theorem~\ref{thm:amort}). The unit of account is not a
+presentational choice; it decides the conclusion.
+
+\emph{Are the circuits device-specific?} Yes, but only where the device gives the question
+content, and Theorem~\ref{thm:gap} says in advance where that is. The attainable difference
+in noise bias between two circuits preparing the same state is $|\Lam_{1}-\Lam_{2}|\,|m-E|$.
+On a homogeneous chip the survival factors of all accurate candidates agree to about
+$2\times10^{-3}$, and a $\Lam$ penalty inside the reward is correspondingly worthless: we
+measure $0.0425\Ha$ against $0.0419\Ha$. On a chip whose links differ by a factor of fifty,
+a deterministic layout stage driven by the same data halves the median noisy error and
+eliminates every use of the bad link, at no cost in quantum time. Device awareness therefore
+belongs in a deterministic stage that can be verified, not in a stochastic objective whose
+effect is smaller than its own run-to-run spread.
+
+\emph{Is the theory sound?} Every statement the framework uses is proved above and checked by
+machine. Two of those statements did real work rather than decorating the method. The
+order-theoretic analysis of the selection rule (Theorem~\ref{thm:cdom} and
+Proposition~\ref{prop:cheap}) predicted, before it was measured, that plain three-objective
+domination would collapse a population onto cheap inaccurate circuits --- 104/160 against
+125/160, $p=0.013$. The bias analysis (Theorems~\ref{thm:bias}--\ref{thm:gap}) predicted both
+the null result on a uniform device and the large effect on a heterogeneous one, and it
+predicted their magnitudes.
+
+We also record what is \emph{not} supported. A two-stage evolutionary-to-reinforcement
+handoff does not beat its own components at this scale, and a single accuracy-constrained
+learner (Theorem~\ref{thm:reward}) does better than either: it matches the success rate of
+the stronger ablation and the circuit cost of the cheaper one. A well-restarted
+hardware-efficient ansatz is not beaten at a single geometry; it is matched, without the
+architecture having been supplied by a person. And on the noise model used here both
+UCCSD and the discovered circuits exceed chemical accuracy in absolute bias, so shallow
+circuits reduce, but do not remove, the need for error mitigation.
+
+The limitations are as follows. The molecule is H$_2$ in a minimal basis, whose ground state
+is reachable with three CNOT gates; nothing here bears on a search space that is genuinely
+hard, and no claim is made about scaling, nor about barren plateaus. The device is a model
+with realistic structure and invented numbers, not a calibration snapshot of hardware. The
+layout stage performs relabelling only, not routing, which is sufficient because the block
+pool respects the coupling map by construction but would not be in general. The learner is a
+softmax policy trained by REINFORCE, not a graph-attention architecture, so the comparisons
+are between search \emph{principles} at matched budget. Finally, accuracy is measured against
+exact diagonalisation of the same qubit Hamiltonian the simulator uses, so the criterion is
+algorithmic accuracy and excludes basis-set error.
+
+Four steps follow naturally. Substituting a published calibration snapshot for the modelled
+device would test the layout stage where it is meant to be used. Adding zero-noise
+extrapolation, priced in shots, would test whether shallow circuits plus mitigation reach
+chemical accuracy in absolute terms. Extending to LiH and BeH$_2$ would put the search space
+beyond exhaustive reach and make the amortisation argument quantitative at a scale where
+UCCSD is genuinely infeasible. And extending the layout stage from relabelling to routing
+would let the framework be applied to coupling maps that the block pool does not already
+respect.
+
+\section{Methods}
+
+\subsection{Electronic structure and simulator}
+
+The molecule is H$_2$ in the STO-3G basis at twenty-seven bond lengths from $0.40$ to
+$3.00\,$Å in steps of $0.10\,$Å. One- and two-electron integrals and the reference RHF and
+FCI energies are computed with PySCF\cite{pyscf}; the fermionic Hamiltonian is mapped to four
+qubits by the Jordan--Wigner transformation using OpenFermion\cite{openfermion} and assembled
+as a dense $16\times16$ matrix, whose lowest eigenvalue, obtained by direct diagonalisation,
+is the reference energy throughout. Two simulation paths are implemented: a statevector path
+used for all ideal-energy work, and a density-matrix path that propagates the full
+$16\times16$ density matrix and applies, after each gate, the Kraus operators of a
+depolarizing channel followed by amplitude and phase damping for the duration of that gate.
+The two agree to $3\times10^{-18}$ in the noiseless limit (Table~\ref{tab:valid}).
+
+\subsection{Noise model and calibration data}
+
+The default (homogeneous) model uses a single-qubit depolarizing probability
+$p_{1}=1\times10^{-3}$, a two-qubit probability $p_{2}=1\times10^{-2}$, gate durations of
+$35\,$ns and $300\,$ns, $T_{1}=50\,\mu$s and $T_{2}=40\,\mu$s. For the layout experiment the
+single two-qubit rate is replaced by a per-link map, which is what a calibration snapshot
+provides: a four-qubit ring with rates $0.02$, $0.10$, $0.02$ and $0.002$ on the links
+$(0,1)$, $(1,2)$, $(2,3)$ and $(0,3)$. The survival factor of
+Definition~\ref{def:lambda} is computed from the same data and is used in three places: as an
+optional penalty inside the search objective, as the criterion of the layout stage, and as a
+diagnostic compared against simulated fidelity.
+
+\subsection{Search space, inner optimiser and search methods}
+
+An architecture is a sequence of at most six blocks drawn from a pool of sixteen: a layer of
+$R_{y}$, $R_{z}$ or $R_{x}$ rotations on all qubits; a single $R_{y}$ on each of the four
+qubits; forward and reverse CNOT ladders and a CZ ladder along the coupling map; and a single
+CNOT on each link in either orientation. Every two-qubit gate respects the coupling map, so
+no candidate requires routing, and the search space has $16^{6}$ elements
+(Proposition~\ref{prop:count}).
+
+Given an architecture, parameters are optimised by L-BFGS-B on the exact energy with analytic
+gradients from Theorem~\ref{thm:psr}, from several starting points: the first is the all-zero
+vector, or in continuation mode the solution at the neighbouring geometry, and the remainder
+are drawn uniformly from $[-\pi,\pi]$. Two accounting quantities are maintained: a
+\emph{circuit evaluation} is the evaluation of one candidate architecture including its inner
+optimisation, and an \emph{energy evaluation} is a single call of the energy function. Only
+the latter is an honest measure of device time and it is the one used in
+Table~\ref{tab:curve}.
+
+Four search methods are implemented over the same pool and charged the same budget: uniform
+random search; an autoregressive softmax policy over the block pool trained by
+REINFORCE\cite{williams1992} with a moving-average baseline; NSGA-II\cite{deb2002},
+under plain and under accuracy-con\-strained domination; and a hybrid in which the evolutionary elite
+seeds the learner. The shipped configuration is the single learner with the reward
+\eqref{eq:reward}.
+
+\subsection{Protocol and statistics}
+
+The protocol is fixed in advance and applied uniformly: success is an absolute energy error
+of at most $1.6\mHa$; the search budget is 132 circuit evaluations per run with three inner
+restarts (one in the cheap-inner-loop arm); twenty seeds per search method and geometry in
+the comparison and five per geometry in the sweep. Proportions are reported as raw counts
+$k/n$ with Clopper--Pearson 95 per cent intervals and compared by Fisher's exact test;
+paired comparisons use the two-sided sign test; central tendencies are medians. No number in
+this manuscript is entered by hand: each table is generated from the raw JSON output of the
+corresponding script.
+
+\subsection{Formal verification}
+
+Every result of the section ``Theoretical framework'' was transcribed into the Lean~4 proof
+assistant\cite{lean4} with its mathematical library\cite{mathlib} and checked by the kernel;
+the one place where the formal statement is a special case of the one printed here is
+Lemma~\ref{lem:trig}, as its proof records.
+The development contains no unproved step (no \form{sorry}) and uses no axioms beyond
+propositional extensionality, quotient soundness and choice. Supplementary Table~S1 lists the
+formal name of each numbered result. What this establishes is that each statement, as
+formalised, follows from the axioms of ordinary mathematics; it does not establish that a
+formal statement is a faithful model of the physical situation, nor anything about the
+correctness of the simulation code, which is a separate artefact validated numerically in
+Table~\ref{tab:valid}.
+
+Three items are used but not proved, and are labelled as assumptions wherever they appear:
+(i) that some architecture within the initial budget attains chemical accuracy ---
+Corollary~\ref{cor:persist} converts this into a property the schedule enforces, but the base
+case remains empirical and is verified a posteriori; (ii) that the policy optimiser finds a
+global optimum --- no such claim is made, the learner being a heuristic; and (iii) that the
+noise model resembles a real device.
+
+\section*{Data availability}
+
+All data supporting the findings of this study are contained in the submitted repository: the
+generated H$_2$/STO-3G Hamiltonians and reference energies, and the raw JSON output of every
+experiment from which each table of this manuscript is generated.
+
+\section*{Code availability}
+
+The simulator, the search library, the eleven experiment scripts, the report generator and
+the complete Lean~4 development are included with this submission and require only NumPy,
+SciPy, PySCF and OpenFermion, together with Lean~4 and Mathlib for the formal part.
+
+\begin{thebibliography}{99}
+\small
+\bibitem{peruzzo2014} Peruzzo, A. \emph{et al.} A variational eigenvalue solver on a photonic
+quantum processor. \emph{Nat. Commun.} \textbf{5}, 4213 (2014).
+\bibitem{mcclean2016} McClean, J. R., Romero, J., Babbush, R. \& Aspuru-Guzik, A. The theory
+of variational hybrid quantum-classical algorithms. \emph{New J. Phys.} \textbf{18}, 023023
+(2016).
+\bibitem{kandala2017} Kandala, A. \emph{et al.} Hardware-efficient variational quantum
+eigensolver for small molecules and quantum magnets. \emph{Nature} \textbf{549}, 242 (2017).
+\bibitem{grimsley2019} Grimsley, H. R., Economou, S. E., Barnes, E. \& Mayhall, N. J. An
+adaptive variational algorithm for exact molecular simulations on a quantum computer.
+\emph{Nat. Commun.} \textbf{10}, 3007 (2019).
+\bibitem{mitarai2018} Mitarai, K., Negoro, M., Kitagawa, M. \& Fujii, K. Quantum circuit
+learning. \emph{Phys. Rev. A} \textbf{98}, 032309 (2018).
+\bibitem{schuld2019} Schuld, M., Bergholm, V., Gogolin, C., Izaac, J. \& Killoran, N.
+Evaluating analytic gradients on quantum hardware. \emph{Phys. Rev. A} \textbf{99}, 032331
+(2019).
+\bibitem{sim2019} Sim, S., Johnson, P. D. \& Aspuru-Guzik, A. Expressibility and entangling
+capability of parameterized quantum circuits for hybrid quantum-classical algorithms.
+\emph{Adv. Quantum Technol.} \textbf{2}, 1900070 (2019).
+\bibitem{mcclean2018} McClean, J. R., Boixo, S., Smelyanskiy, V. N., Babbush, R. \& Neven, H.
+Barren plateaus in quantum neural network training landscapes. \emph{Nat. Commun.}
+\textbf{9}, 4812 (2018).
+\bibitem{preskill2018} Preskill, J. Quantum computing in the NISQ era and beyond.
+\emph{Quantum} \textbf{2}, 79 (2018).
+\bibitem{nielsen2010} Nielsen, M. A. \& Chuang, I. L. \emph{Quantum Computation and Quantum
+Information} (Cambridge Univ. Press, 2010).
+\bibitem{deb2002} Deb, K., Pratap, A., Agarwal, S. \& Meyarivan, T. A fast and elitist
+multiobjective genetic algorithm: NSGA-II. \emph{IEEE Trans. Evol. Comput.} \textbf{6}, 182
+(2002).
+\bibitem{williams1992} Williams, R. J. Simple statistical gradient-following algorithms for
+connectionist reinforcement learning. \emph{Mach. Learn.} \textbf{8}, 229 (1992).
+\bibitem{hoeffding1963} Hoeffding, W. Probability inequalities for sums of bounded random
+variables. \emph{J. Am. Stat. Assoc.} \textbf{58}, 13 (1963).
+\bibitem{pyscf} Sun, Q. \emph{et al.} PySCF: the Python-based simulations of chemistry
+framework. \emph{WIREs Comput. Mol. Sci.} \textbf{8}, e1340 (2018).
+\bibitem{openfermion} McClean, J. R. \emph{et al.} OpenFermion: the electronic structure
+package for quantum computers. \emph{Quantum Sci. Technol.} \textbf{5}, 034014 (2020).
+\bibitem{lean4} de Moura, L. \& Ullrich, S. The Lean 4 theorem prover and programming
+language. In \emph{Automated Deduction --- CADE 28}, LNCS \textbf{12699}, 625 (2021).
+\bibitem{mathlib} The mathlib Community. The Lean mathematical library. In \emph{Proc. 9th
+ACM SIGPLAN Int. Conf. on Certified Programs and Proofs} (2020).
+\end{thebibliography}
+
+\section*{Acknowledgements}
+
+The authors thank the Department for the computational facilities extended to them and their
+colleagues for discussions on quantum chemistry and reinforcement learning. This work rests
+entirely on freely available software: PySCF, OpenFermion, NumPy, SciPy, Lean~4 and Mathlib.
+
+\section*{Author contributions}
+
+S. designed and implemented the framework, carried out the experiments, developed the formal
+proofs and wrote the manuscript. S.S. supervised the work, contributed to the design of the
+experimental protocol and revised the manuscript. Both authors approved the final version.
+
+\section*{Competing interests}
+
+The authors declare no competing interests.
+
+\section*{Supplementary information}
+
+\setcounter{table}{0}
+\renewcommand{\thetable}{S\arabic{table}}
+
+\begin{table}[htbp]
+\centering
+\caption{\textbf{Correspondence between the numbered results of this manuscript and the
+machine-checked development.} All names are theorems of the submitted Lean~4 library,
+which builds with no unproved step and no additional axioms.}
+\label{tab:s1}
+\scriptsize
+\begin{tabular}{@{}l>{\raggedright\arraybackslash}p{5.2cm}>{\raggedright\arraybackslash}p{6.4cm}@{}}
+\toprule
+Result & Statement & Formal name\\
+\midrule
+Proposition~\ref{prop:unitary} & CNOT is unitary but not special unitary &
+\form{cnot\_mem\_unitaryGroup}, \form{cnot\_det}\\
+Theorem~\ref{thm:var} & Rayleigh--Ritz bound & \form{variational\_principle}\\
+Corollary~\ref{cor:var} & Bound uniform in the parameters & \form{vqe\_objective\_lower\_bound}\\
+Lemma~\ref{lem:trig} & Trigonometric form of the expectation value (formalised for $P=Z$ on one qubit) &
+\form{zRot\_expectation\_trig\_form}\\
+Theorem~\ref{thm:psr} & Parameter-shift rule & \form{parameter\_shift\_rule}\\
+Proposition~\ref{prop:lam-range} & $\Lam(G)\in[0,1]$ & \form{survival\_mem\_Icc}\\
+Proposition~\ref{prop:lam-neg} & Necessity of the hypotheses &
+\form{survival\_neg\_of\_error\_rate\_gt\_one}\\
+Proposition~\ref{prop:lam-mono} & $\Lam$ antitone in the gate set & \form{survival\_antitone\_subset}\\
+Theorem~\ref{thm:bias} & Exact depolarizing bias & \form{depolarizing\_bias}\\
+Corollary~\ref{cor:bias-anti} & Bias antitone in $\Lam$ & \form{depolarizing\_bias\_antitone}\\
+Theorem~\ref{thm:gap} & Attainable gap between two circuits & \form{depolarizing\_bias\_gap}\\
+Theorem~\ref{thm:cdom} & $\prec_{t}$ is a strict partial order &
+\form{constrainedDominates\_irrefl}, \form{constrainedDominates\_trans}\\
+Proposition~\ref{prop:cheap} & Plain domination keeps cheap inaccurate circuits &
+\form{paretoDominates\_false\_of\_lt\_cost}\\
+Theorem~\ref{thm:reward}(a) & Feasible beats infeasible & \form{reward\_feasible\_beats\_infeasible}\\
+Theorem~\ref{thm:reward}(b) & Feasible ranked by cost & \form{reward\_feasible\_ranks\_by\_cost}\\
+Theorem~\ref{thm:reward}(c) & Infeasible ranked by error & \form{reward\_infeasible\_ranks\_by\_error}\\
+Theorem~\ref{thm:haar} & Haar fidelity density is normalised & \form{haar\_density\_normalized}\\
+Theorem~\ref{thm:bin} & Closed form of the bin probability & \form{haar\_bin\_probability}\\
+Lemma~\ref{lem:orient} & Orientation of the expressibility objective & \form{exprDeficit\_strictAnti}\\
+Proposition~\ref{prop:count} & Size of the search space & \form{card\_action\_sequences}\\
+Proposition~\ref{prop:floor} & Accuracy floor at a fixed budget &
+\form{accuracy\_floor\_of\_finite\_horizon}\\
+Theorem~\ref{thm:mono} & Attainable error antitone in the budget & \form{attainable\_error\_antitone}\\
+Corollary~\ref{cor:persist} & Targets persist under escalation & \form{target\_persists}\\
+Theorem~\ref{thm:episodes} & Episodes per curriculum level & \form{hoeffding\_episodes\_suffice}\\
+Lemma~\ref{lem:geom} & Curriculum geometric sum & \form{curriculum\_geometric\_sum}\\
+Theorem~\ref{thm:amort} & Amortisation crossover & \form{amortised\_crossover}\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\end{document}

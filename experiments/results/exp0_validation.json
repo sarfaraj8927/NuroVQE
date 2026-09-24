@@ -1,0 +1,23 @@
+{
+ "V1_max_hf_deviation_Ha": 8.881784197001252e-16,
+ "V1_max_fci_deviation_Ha": 2.4424906541753444e-15,
+ "V2_uccsd_max_error_Ha": 3.0965901454127476e-06,
+ "V2_uccsd_cnots": 48,
+ "V2_uccsd_depth": 72,
+ "V3_max_dm_vs_statevector": 2.9897074638106645e-18,
+ "V3_noisy_trace_deviation": 2.220446049250313e-16,
+ "V3_noisy_min_eigenvalue": 9.114349573102339e-06,
+ "V4_lambda_values": [
+  0.8941703150954627,
+  0.8161851721341358,
+  0.7450015103000921,
+  0.6800261378164344,
+  0.6207175981794506,
+  0.5665816580621946,
+  0.5171671887409574,
+  0.4720624067234899
+ ],
+ "V4_in_unit_interval": true,
+ "V4_monotone_decreasing": true,
+ "V5_max_grad_difference": 8.279682495171414e-12
+}

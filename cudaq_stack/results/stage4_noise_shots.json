@@ -1,0 +1,88 @@
+{
+ "N1_pearson_lambda_fidelity": 0.9448346423954072,
+ "N1_lower_bound_holds": 40,
+ "N1_n_circuits": 40,
+ "N1_mean_lambda": 0.9138936843260351,
+ "N1_mean_fidelity": 0.9451658739283555,
+ "N2": {
+  "short_cnots": 3,
+  "short_ideal_error_Ha": 6.616929226765933e-14,
+  "short_noisy_bias_Ha": 0.03894111756255869,
+  "short_lambda": 0.9198648616599523,
+  "uccsd_cnots": 48,
+  "uccsd_noisy_bias_Ha": 0.5059749079917296,
+  "uccsd_lambda": 0.26824564163957293
+ },
+ "N3_shots_per_term_for_1.6mHa": 769114,
+ "N3_l1_norm_Ha": 1.4031862954386467,
+ "N3_n_terms": 15,
+ "N3_observed_std_Ha": 0.00010393341722810354,
+ "N3_observed_bias_Ha": 1.97875873275688e-05,
+ "N3_total_shots_per_energy": 11536710,
+ "N4_expressibility": {
+  "1 layer HEA": {
+   "kl_divergence": 0.048435977280387885,
+   "cnots": 3,
+   "n_params": 16
+  },
+  "2 layer HEA": {
+   "kl_divergence": 0.023607451972807784,
+   "cnots": 6,
+   "n_params": 24
+  },
+  "3 layer HEA": {
+   "kl_divergence": 0.02477719064290201,
+   "cnots": 9,
+   "n_params": 32
+  },
+  "discovered": {
+   "kl_divergence": 0.42746307282527224,
+   "cnots": 3,
+   "n_params": 5
+  }
+ },
+ "N4_haar_bin_max_deviation": 0.00044386790535100307,
+ "N4_haar_density_integral": 0.9999999999999999,
+ "_backend": {
+  "cudaq_version": "CUDA-Q Version 0.16.0",
+  "target": "qpp-cpu",
+  "num_qpus": 1,
+  "num_gpus": 0,
+  "available_targets": [
+   "anyon",
+   "braket",
+   "compiler-bench-ftqc-clifford-t",
+   "compiler-bench-ftqc-logical",
+   "compiler-bench-nisq",
+   "density-matrix-cpu",
+   "dynamics",
+   "fermioniq",
+   "infleqtion",
+   "ionq",
+   "iqm",
+   "nvidia",
+   "nvidia-fp64",
+   "nvidia-mgpu",
+   "nvidia-mqpu",
+   "nvidia-mqpu-fp64",
+   "nvidia-mqpu-mps",
+   "opt-test",
+   "oqc",
+   "orca",
+   "orca-photonics",
+   "pasqal",
+   "qbraid",
+   "qpp-cpu",
+   "quantinuum",
+   "quantum_machines",
+   "quera",
+   "scaleway",
+   "stim",
+   "tensornet",
+   "tensornet-mps",
+   "tii",
+   "value-semantics-test"
+  ]
+ },
+ "_timestamp": "2026-09-19T19:31:38"
+}

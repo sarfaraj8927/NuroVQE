@@ -1,0 +1,7 @@
+# NVIDIA quantum stack
+cudaq>=0.13            # CUDA-Q; pulls in cuQuantum (cuStateVec, cuTensorNet)
+numpy>=1.24
+scipy>=1.10
+# optional: Hamiltonians for new molecules straight from CUDA-Q's chemistry API
+# cudaq-solvers
+# pyscf

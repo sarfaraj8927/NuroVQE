@@ -1,0 +1,24 @@
+{
+ "n_qubits": 4,
+ "bond_length": 0.7,
+ "noise_model": {
+  "p1": 0.001,
+  "p2": 0.01,
+  "t1_gate": 3.5e-08,
+  "t2_gate": 3e-07,
+  "T1": 5e-05,
+  "T2": 4e-05,
+  "p2_map": null
+ },
+ "ansatz": "hardware-efficient, 2 layers",
+ "n_params": 24,
+ "P1_param_independent_noise": {
+  "max_|shift_rule - exact_derivative|_Ha": 2.585081454453686e-12,
+  "max_sinusoidal_fit_residual_Ha": 6.106226635438361e-16
+ },
+ "P2_param_dependent_noise": {
+  "max_|shift_rule - exact_derivative|_Ha": 9.19867174397418e-05,
+  "max_sinusoidal_fit_residual_Ha": 9.267379087696259e-05
+ },
+ "conclusion": "Parameter shift is exact to machine precision under parameter-independent noise and acquires a measurable bias when the channel depends on the angle."
+}
