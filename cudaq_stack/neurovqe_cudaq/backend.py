@@ -79,15 +79,22 @@ def pick_target(kind: str = "ideal") -> str:
     raise ValueError(kind)
 
 
+def _set_target(name: str) -> None:
+    if name == "nvidia-fp64":
+        cudaq.set_target("nvidia", option="fp64")
+    else:
+        cudaq.set_target(name)
+
+
 def use_ideal() -> str:
     name = pick_target("ideal")
-    cudaq.set_target(name)
+    _set_target(name)
     return name
 
 
 def use_noisy() -> str:
     name = pick_target("noisy")
-    cudaq.set_target(name)
+    _set_target(name)
     return name
 
 
@@ -97,12 +104,12 @@ def target_scope(kind: str):
     previous = cudaq.get_target().name
     name = pick_target(kind)
     if name != previous:
-        cudaq.set_target(name)
+        _set_target(name)
     try:
         yield name
     finally:
         if cudaq.get_target().name != previous:
-            cudaq.set_target(previous)
+            _set_target(previous)
 
 
 def num_qpus() -> int:
