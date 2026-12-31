@@ -1,0 +1,494 @@
+{
+ "config": {
+  "molecule": "LiH",
+  "n_qubits": 8,
+  "train_bonds": [
+   1.0,
+   1.2,
+   1.4,
+   1.5,
+   1.6,
+   1.8
+  ],
+  "test_bonds": [
+   2.0,
+   2.2,
+   2.5,
+   2.8,
+   3.0,
+   3.5
+  ],
+  "gnn_hidden": 64,
+  "gnn_layers": 3,
+  "train_epochs": 1,
+  "search_candidates": 24,
+  "top_k": 3,
+  "final_restarts": 1,
+  "final_maxiter": 20,
+  "test_seeds": 1,
+  "cost_weight": 0.001,
+  "learning_rate": 0.001,
+  "seed": 42
+ },
+ "runs": [
+  {
+   "method": "neurovqe2_gnn",
+   "molecule": "LiH",
+   "bond_length": 2.0,
+   "seed": 0,
+   "energy": 0.8823000000000003,
+   "error_Ha": 8.902420000000001,
+   "success": false,
+   "cnots": 4,
+   "depth": 5,
+   "n_params": 18,
+   "energy_evals": 37,
+   "genome": [
+    16,
+    8,
+    23,
+    1,
+    8,
+    27,
+    15,
+    2
+   ]
+  },
+  {
+   "energy": 1.1017000000000001,
+   "error_Ha": 9.12182,
+   "success": false,
+   "cnots": 1,
+   "depth": 1,
+   "n_params": 1,
+   "energy_evals": 3,
+   "genome": [
+    10,
+    16
+   ],
+   "method": "random",
+   "molecule": "LiH",
+   "bond_length": 2.0,
+   "seed": 0
+  },
+  {
+   "method": "hea",
+   "molecule": "LiH",
+   "bond_length": 2.0,
+   "seed": 0,
+   "energy": 1.0422999999999996,
+   "error_Ha": 9.06242,
+   "success": false,
+   "cnots": 6,
+   "depth": 11,
+   "n_params": 48,
+   "energy_evals": 97
+  },
+  {
+   "method": "neurovqe2_gnn_zne",
+   "molecule": "LiH",
+   "bond_length": 2.0,
+   "seed": 0,
+   "zne_energy": 0.8823000000000003,
+   "zne_error_Ha": 8.902420000000001,
+   "zne_success": false,
+   "raw_energies": [
+    0.8823000000000003,
+    0.8823000000000003,
+    0.8823000000000003
+   ],
+   "noise_factors": [
+    1.0,
+    2.0,
+    3.0
+   ],
+   "total_energy_evals": 111,
+   "cnots": 4,
+   "depth": 5,
+   "n_params": 18
+  },
+  {
+   "method": "neurovqe2_gnn",
+   "molecule": "LiH",
+   "bond_length": 2.2,
+   "seed": 0,
+   "energy": 1.1669999999999998,
+   "error_Ha": 9.188559999999999,
+   "success": false,
+   "cnots": 18,
+   "depth": 13,
+   "n_params": 9,
+   "energy_evals": 19,
+   "genome": [
+    23,
+    2,
+    25,
+    7,
+    21,
+    5,
+    18,
+    3
+   ]
+  },
+  {
+   "energy": 1.3107999999999995,
+   "error_Ha": 9.332359999999998,
+   "success": false,
+   "cnots": 9,
+   "depth": 9,
+   "n_params": 10,
+   "energy_evals": 21,
+   "genome": [
+    24,
+    1,
+    5,
+    7,
+    8,
+    27
+   ],
+   "method": "random",
+   "molecule": "LiH",
+   "bond_length": 2.2,
+   "seed": 0
+  },
+  {
+   "method": "hea",
+   "molecule": "LiH",
+   "bond_length": 2.2,
+   "seed": 0,
+   "energy": 1.0212,
+   "error_Ha": 9.04276,
+   "success": false,
+   "cnots": 6,
+   "depth": 11,
+   "n_params": 48,
+   "energy_evals": 97
+  },
+  {
+   "method": "neurovqe2_gnn_zne",
+   "molecule": "LiH",
+   "bond_length": 2.2,
+   "seed": 0,
+   "zne_energy": 1.1669999999999998,
+   "zne_error_Ha": 9.188559999999999,
+   "zne_success": false,
+   "raw_energies": [
+    1.1669999999999998,
+    1.1669999999999998,
+    1.1669999999999998
+   ],
+   "noise_factors": [
+    1.0,
+    2.0,
+    3.0
+   ],
+   "total_energy_evals": 57,
+   "cnots": 18,
+   "depth": 13,
+   "n_params": 9
+  },
+  {
+   "method": "neurovqe2_gnn",
+   "molecule": "LiH",
+   "bond_length": 2.5,
+   "seed": 0,
+   "energy": 1.2684999999999993,
+   "error_Ha": 9.29139,
+   "success": false,
+   "cnots": 3,
+   "depth": 4,
+   "n_params": 1,
+   "energy_evals": 3,
+   "genome": [
+    17,
+    8,
+    16,
+    16
+   ]
+  },
+  {
+   "energy": 1.1267,
+   "error_Ha": 9.14959,
+   "success": false,
+   "cnots": 10,
+   "depth": 9,
+   "n_params": 3,
+   "energy_evals": 7,
+   "genome": [
+    8,
+    27,
+    13,
+    14,
+    12,
+    4,
+    26
+   ],
+   "method": "random",
+   "molecule": "LiH",
+   "bond_length": 2.5,
+   "seed": 0
+  },
+  {
+   "method": "hea",
+   "molecule": "LiH",
+   "bond_length": 2.5,
+   "seed": 0,
+   "energy": 0.9908999999999999,
+   "error_Ha": 9.01379,
+   "success": false,
+   "cnots": 6,
+   "depth": 11,
+   "n_params": 48,
+   "energy_evals": 97
+  },
+  {
+   "method": "neurovqe2_gnn_zne",
+   "molecule": "LiH",
+   "bond_length": 2.5,
+   "seed": 0,
+   "zne_energy": 1.2684999999999993,
+   "zne_error_Ha": 9.29139,
+   "zne_success": false,
+   "raw_energies": [
+    1.2684999999999993,
+    1.2684999999999993,
+    1.2684999999999993
+   ],
+   "noise_factors": [
+    1.0,
+    2.0,
+    3.0
+   ],
+   "total_energy_evals": 9,
+   "cnots": 3,
+   "depth": 4,
+   "n_params": 1
+  },
+  {
+   "method": "neurovqe2_gnn",
+   "molecule": "LiH",
+   "bond_length": 2.8,
+   "seed": 0,
+   "energy": 0.8106999999999998,
+   "error_Ha": 8.83437,
+   "success": false,
+   "cnots": 12,
+   "depth": 12,
+   "n_params": 9,
+   "energy_evals": 19,
+   "genome": [
+    27,
+    25,
+    16,
+    10,
+    4,
+    16,
+    16,
+    2
+   ]
+  },
+  {
+   "energy": 1.0916999999999994,
+   "error_Ha": 9.115369999999999,
+   "success": false,
+   "cnots": 7,
+   "depth": 7,
+   "n_params": 0,
+   "energy_evals": 1,
+   "genome": [
+    4
+   ],
+   "method": "random",
+   "molecule": "LiH",
+   "bond_length": 2.8,
+   "seed": 0
+  },
+  {
+   "method": "hea",
+   "molecule": "LiH",
+   "bond_length": 2.8,
+   "seed": 0,
+   "energy": 0.9641,
+   "error_Ha": 8.98777,
+   "success": false,
+   "cnots": 6,
+   "depth": 11,
+   "n_params": 48,
+   "energy_evals": 97
+  },
+  {
+   "method": "neurovqe2_gnn_zne",
+   "molecule": "LiH",
+   "bond_length": 2.8,
+   "seed": 0,
+   "zne_energy": 0.8106999999999998,
+   "zne_error_Ha": 8.83437,
+   "zne_success": false,
+   "raw_energies": [
+    0.8106999999999998,
+    0.8106999999999998,
+    0.8106999999999998
+   ],
+   "noise_factors": [
+    1.0,
+    2.0,
+    3.0
+   ],
+   "total_energy_evals": 57,
+   "cnots": 12,
+   "depth": 12,
+   "n_params": 9
+  },
+  {
+   "method": "neurovqe2_gnn",
+   "molecule": "LiH",
+   "bond_length": 3.0,
+   "seed": 0,
+   "energy": 1.2086999999999999,
+   "error_Ha": 9.23282,
+   "success": false,
+   "cnots": 7,
+   "depth": 4,
+   "n_params": 8,
+   "energy_evals": 17,
+   "genome": [
+    0,
+    25,
+    27,
+    20,
+    17,
+    27,
+    18,
+    18
+   ]
+  },
+  {
+   "energy": 1.0698999999999999,
+   "error_Ha": 9.09402,
+   "success": false,
+   "cnots": 7,
+   "depth": 8,
+   "n_params": 1,
+   "energy_evals": 3,
+   "genome": [
+    7,
+    3
+   ],
+   "method": "random",
+   "molecule": "LiH",
+   "bond_length": 3.0,
+   "seed": 0
+  },
+  {
+   "method": "hea",
+   "molecule": "LiH",
+   "bond_length": 3.0,
+   "seed": 0,
+   "energy": 0.9466999999999997,
+   "error_Ha": 8.97082,
+   "success": false,
+   "cnots": 6,
+   "depth": 11,
+   "n_params": 48,
+   "energy_evals": 97
+  },
+  {
+   "method": "neurovqe2_gnn_zne",
+   "molecule": "LiH",
+   "bond_length": 3.0,
+   "seed": 0,
+   "zne_energy": 1.2086999999999999,
+   "zne_error_Ha": 9.23282,
+   "zne_success": false,
+   "raw_energies": [
+    1.2086999999999999,
+    1.2086999999999999,
+    1.2086999999999999
+   ],
+   "noise_factors": [
+    1.0,
+    2.0,
+    3.0
+   ],
+   "total_energy_evals": 51,
+   "cnots": 7,
+   "depth": 4,
+   "n_params": 8
+  },
+  {
+   "method": "neurovqe2_gnn",
+   "molecule": "LiH",
+   "bond_length": 3.5,
+   "seed": 0,
+   "energy": 1.1679,
+   "error_Ha": 9.192789999999999,
+   "success": false,
+   "cnots": 4,
+   "depth": 4,
+   "n_params": 11,
+   "energy_evals": 23,
+   "genome": [
+    12,
+    20,
+    16,
+    16,
+    22,
+    2,
+    11,
+    7
+   ]
+  },
+  {
+   "energy": 1.1679,
+   "error_Ha": 9.192789999999999,
+   "success": false,
+   "cnots": 1,
+   "depth": 1,
+   "n_params": 0,
+   "energy_evals": 1,
+   "genome": [
+    18
+   ],
+   "method": "random",
+   "molecule": "LiH",
+   "bond_length": 3.5,
+   "seed": 0
+  },
+  {
+   "method": "hea",
+   "molecule": "LiH",
+   "bond_length": 3.5,
+   "seed": 0,
+   "energy": 0.9147000000000005,
+   "error_Ha": 8.939589999999999,
+   "success": false,
+   "cnots": 6,
+   "depth": 11,
+   "n_params": 48,
+   "energy_evals": 97
+  },
+  {
+   "method": "neurovqe2_gnn_zne",
+   "molecule": "LiH",
+   "bond_length": 3.5,
+   "seed": 0,
+   "zne_energy": 1.1679,
+   "zne_error_Ha": 9.192789999999999,
+   "zne_success": false,
+   "raw_energies": [
+    1.1679,
+    1.1679,
+    1.1679
+   ],
+   "noise_factors": [
+    1.0,
+    2.0,
+    3.0
+   ],
+   "total_energy_evals": 69,
+   "cnots": 4,
+   "depth": 4,
+   "n_params": 11
+  }
+ ]
+}

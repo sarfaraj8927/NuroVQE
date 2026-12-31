@@ -1,0 +1,179 @@
+{
+ "config": {
+  "tag": "topk_check",
+  "quick": false,
+  "seed": 20261231,
+  "max_blocks": 6,
+  "hidden": 24,
+  "learning_rate": 0.02,
+  "cost_weight": 0.001,
+  "train_epochs": 1,
+  "train_episodes": 1,
+  "train_restarts": 1,
+  "train_maxiter": 20,
+  "search_candidates": 3,
+  "top_k": 2,
+  "search_restarts": 1,
+  "search_maxiter": 20,
+  "final_restarts": 1,
+  "final_maxiter": 20,
+  "test_seeds": 1,
+  "train_bonds": [
+   0.9
+  ],
+  "test_bonds": [
+   0.7
+  ],
+  "no_budget_hea": true
+ },
+ "split": {
+  "train": [
+   0.9
+  ],
+  "validation_reserved": [
+   0.7,
+   1.5,
+   2.3,
+   2.7
+  ],
+  "test": [
+   0.7
+  ]
+ },
+ "training_history": [
+  {
+   "epoch": 0,
+   "episodes": 1,
+   "mean_reward": -0.519068032346731,
+   "mean_energy_gain_Ha": -0.5176680323467311,
+   "mean_error_Ha": 0.5463142726266628,
+   "successes": 0,
+   "mean_cnots": 1.0,
+   "total_energy_evals": 23,
+   "wall_time_sec": 0.031100000021979213
+  }
+ ],
+ "summary": [
+  {
+   "method": "hea-full",
+   "runs": 1,
+   "successes": 0,
+   "success_rate": 0.0,
+   "success_ci95": [
+    0.0,
+    0.7934567085261071
+   ],
+   "median_error_Ha": 0.6143038920804764,
+   "median_cnots": 3.0,
+   "median_depth": 7.0,
+   "median_params": 16.0,
+   "median_total_energy_evals": 33.0
+  },
+  {
+   "method": "neurovqe2",
+   "runs": 1,
+   "successes": 0,
+   "success_rate": 0.0,
+   "success_ci95": [
+    0.0,
+    0.7934567085261071
+   ],
+   "median_error_Ha": 0.01884041907564349,
+   "median_cnots": 1.0,
+   "median_depth": 1.0,
+   "median_params": 1.0,
+   "median_total_energy_evals": 51.0
+  },
+  {
+   "method": "random",
+   "runs": 1,
+   "successes": 0,
+   "success_rate": 0.0,
+   "success_ci95": [
+    0.0,
+    0.7934567085261071
+   ],
+   "median_error_Ha": 0.6143038920804765,
+   "median_cnots": 4.0,
+   "median_depth": 5.0,
+   "median_params": 4.0,
+   "median_total_energy_evals": 31.0
+  }
+ ],
+ "paired_comparisons": [
+  {
+   "comparison": "neurovqe2 vs random",
+   "pairs": 1,
+   "energy_wins_a": 1,
+   "success_only_wins_a": 0,
+   "success_only_losses_a": 0,
+   "cheaper_a": 0,
+   "median_cost_a": 51.0,
+   "median_cost_b": 31.0
+  },
+  {
+   "comparison": "neurovqe2 vs hea-budget-matched",
+   "pairs": 0,
+   "energy_wins_a": 0,
+   "success_only_wins_a": 0,
+   "success_only_losses_a": 0,
+   "cheaper_a": 0,
+   "median_cost_a": null,
+   "median_cost_b": null
+  }
+ ],
+ "runs": [
+  {
+   "method": "neurovqe2",
+   "bond_length": 0.7,
+   "seed": 0,
+   "success": false,
+   "error_Ha": 0.01884041907564349,
+   "energy_Ha": -1.117349034990279,
+   "cnots": 1,
+   "depth": 1,
+   "n_params": 1,
+   "best_candidate_energy_evals": 3,
+   "total_workflow_energy_evals": 51,
+   "wall_time_sec": 0.06550407700706273,
+   "genome": [
+    7,
+    14
+   ]
+  },
+  {
+   "method": "random",
+   "bond_length": 0.7,
+   "seed": 0,
+   "success": false,
+   "error_Ha": 0.6143038920804765,
+   "energy_Ha": -0.521885561985446,
+   "cnots": 4,
+   "depth": 5,
+   "n_params": 4,
+   "best_candidate_energy_evals": 9,
+   "total_workflow_energy_evals": 31,
+   "wall_time_sec": 0.020668614946771413,
+   "genome": [
+    13,
+    2,
+    4
+   ]
+  },
+  {
+   "method": "hea-full",
+   "bond_length": 0.7,
+   "seed": 0,
+   "success": false,
+   "error_Ha": 0.6143038920804764,
+   "energy_Ha": -0.5218855619854461,
+   "cnots": 3,
+   "depth": 7,
+   "n_params": 16,
+   "best_candidate_energy_evals": 33,
+   "total_workflow_energy_evals": 33,
+   "wall_time_sec": 0.04108530702069402,
+   "genome": null
+  }
+ ]
+}
