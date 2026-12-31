@@ -11,16 +11,21 @@
   \usepackage{textcomp}
 \else
   \usepackage{fontspec}
+  \setmainfont{DroidSans}[Path=/system/fonts/,BoldFont=DroidSans-Bold]
+  \setsansfont{DroidSans}[Path=/system/fonts/,BoldFont=DroidSans-Bold]
+  \setmonofont{DroidSansMono}[Path=/system/fonts/]
+  \usepackage{textcomp}
+  \DeclareTextCommand{\AA}{TU}{\r{A}}
 \fi
-
-\usepackage[margin=2.4cm]{geometry}
-\usepackage{amsmath,amssymb,amsthm,mathtools}
 \usepackage{booktabs}
 \usepackage{longtable}
 \usepackage{array}
 \usepackage{caption}
 \usepackage{enumitem}
 \usepackage{microtype}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{amsthm}
 \usepackage[hidelinks]{hyperref}
 \usepackage{setspace}
 
@@ -591,7 +596,7 @@ survival factor lies in $[0,1]$ and decreases with depth as required.
 \begin{table}[htbp]
 \centering
 \caption{\textbf{Validation of the simulator.} Worst case over the eleven bond lengths
-from $1.0$ to $3.5\,$Å.}
+from $1.0$ to $3.5\,$\AA.}
 \label{tab:valid}
 \small
 \begin{tabular}{@{}lr@{}}
