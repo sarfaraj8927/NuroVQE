@@ -1,0 +1,232 @@
+name: NeuroVQE 2.0 CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  release:
+    types: [published]
+
+jobs:
+  # Smoke test - runs on every push
+  smoke-test:
+    name: Smoke Test (--quick)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+          cache: 'pip'
+      
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq gfortran libopenblas-dev liblapack-dev
+      
+      - name: Install Python dependencies
+        run: |
+          pip install --upgrade pip setuptools wheel
+          pip install -r neurovqe2/requirements.txt
+      
+      - name: Run smoke test
+        run: |
+          cd neurovqe2
+          python -m experiment --quick
+        env:
+          OMP_NUM_THREADS: 2
+      
+      - name: Verify outputs
+        run: |
+          ls -la neurovqe2/results/
+          test -f neurovqe2/results/smoke.json
+          test -f neurovqe2/results/smoke_report.md
+      
+      - name: Upload smoke results
+        uses: actions/upload-artifact@v4
+        with:
+          name: smoke-results
+          path: neurovqe2/results/smoke*.json
+          retention-days: 7
+
+  # Development test - runs on PRs
+  dev-test:
+    name: Dev Test (2 epochs, 3 seeds)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    needs: smoke-test
+    if: github.event_name == 'pull_request'
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+          cache: 'pip'
+      
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq gfortran libopenblas-dev liblapack-dev
+      
+      - name: Install Python dependencies
+        run: |
+          pip install --upgrade pip setuptools wheel
+          pip install -r neurovqe2/requirements.txt
+      
+      - name: Run dev test
+        run: |
+          cd neurovqe2
+          python -m experiment \
+            --tag ci_dev \
+            --train-epochs 2 \
+            --train-episodes 2 \
+            --search-candidates 12 \
+            --top-k 2 \
+            --final-restarts 5 \
+            --final-maxiter 100 \
+            --test-seeds 3 \
+            --no-budget-hea
+        env:
+          OMP_NUM_THREADS: 4
+      
+      - name: Upload dev results
+        uses: actions/upload-artifact@v4
+        with:
+          name: dev-results
+          path: neurovqe2/results/ci_dev*.json
+          retention-days: 14
+
+  # Lean 4 verification
+  lean-check:
+    name: Lean 4 Proof Check
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      
+      - name: Install Lean 4
+        run: |
+          curl -sSL https://raw.githubusercontent.com/leanprover/lean4/master/scripts/install.sh | sh
+          echo "$HOME/.elan/bin" >> $GITHUB_PATH
+          source "$HOME/.elan/env"
+      
+      - name: Install mathlib4
+        run: |
+          cd RequestProject
+          lake update
+      
+      - name: Build Lean project
+        run: |
+          cd RequestProject
+          lake build
+        env:
+          LEAN_PATH: ${{ github.workspace }}/RequestProject
+      
+      - name: Verify no sorries
+        run: |
+          cd RequestProject
+          lake exe check_sorry
+
+  # Documentation build
+  docs-build:
+    name: Build Documentation
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+      
+      - name: Install doc dependencies
+        run: |
+          pip install sphinx sphinx-rtd-theme myst-parser
+      
+      - name: Build docs
+        run: |
+          cd docs
+          sphinx-build -b html . _build/html
+        continue-on-error: true
+      
+      - name: Upload docs
+        uses: actions/upload-artifact@v4
+        with:
+          name: documentation
+          path: docs/_build/html
+          retention-days: 7
+
+  # Docker build test
+  docker-build:
+    name: Docker Build Test
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      
+      - name: Build Docker image
+        run: |
+          docker build -t neurovqe2:ci .
+      
+      - name: Test Docker image (smoke)
+        run: |
+          docker run --rm neurovqe2:ci python -m neurovqe2.experiment --quick
+
+  # Release build
+  release:
+    name: Release Build
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    if: github.event_name == 'release'
+    needs: [smoke-test, lean-check]
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+      
+      - name: Install dependencies
+        run: |
+          pip install --upgrade pip setuptools wheel twine
+          pip install -r neurovqe2/requirements.txt
+      
+      - name: Build source distribution
+        run: |
+          python setup.py sdist bdist_wheel
+        continue-on-error: true
+      
+      - name: Publish to PyPI
+        uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          password: ${{ secrets.PYPI_API_TOKEN }}
+        continue-on-error: true
+      
+      - name: Build and push Docker image
+        run: |
+          docker build -t sarfaraj8927/neurovqe2:${{ github.event.release.tag_name }} .
+          docker push sarfaraj8927/neurovqe2:${{ github.event.release.tag_name }}
+        continue-on-error: true
+        env:
+          DOCKER_USERNAME: ${{ secrets.DOCKER_USERNAME }}
+          DOCKER_PASSWORD: ${{ secrets.DOCKER_PASSWORD }}
