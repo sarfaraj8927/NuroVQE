@@ -13,3 +13,12 @@ Protocol fixes vs original:
 """
 
 __version__ = "2.0.0"
+
+# Main modules
+from . import features, policy, runner, experiment, scaled_runner, baselines, ablations, noise_mitigation, orchestrator, gnn, gnn_policy, circuit_graph, molecules
+
+__all__ = [
+    "features", "policy", "runner", "experiment", "scaled_runner",
+    "baselines", "ablations", "noise_mitigation", "orchestrator",
+    "gnn", "gnn_policy", "circuit_graph", "molecules",
+]
